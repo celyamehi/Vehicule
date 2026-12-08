@@ -1,6 +1,7 @@
 import { utilisateurs } from "@lvb/db";
 import { eq } from "drizzle-orm";
 import request from "supertest";
+import { EmailConsole } from "../src/auth/email.js";
 import { SmsConsole } from "../src/auth/sms.js";
 import { BASE, type Base } from "../src/base.js";
 import { creerApplication } from "../src/application.js";
@@ -19,6 +20,7 @@ export async function demarrer() {
     url: `http://127.0.0.1:${adresse.port}`,
     db: app.get<Base>(BASE),
     sms: app.get(SmsConsole),
+    email: app.get(EmailConsole),
   };
 }
 

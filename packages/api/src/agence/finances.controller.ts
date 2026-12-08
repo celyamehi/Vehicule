@@ -28,6 +28,7 @@ import { MonAgence, Moi, Permission, RouteAgence } from "../auth/decorateurs.js"
 import type { ContexteAgence, UtilisateurConnecte } from "../auth/types.js";
 import { type Base, InjectBase } from "../base.js";
 import { ErreurApi, introuvable } from "../commun/erreur-api.js";
+import { nomDe, telephoneClient, telephoneDe } from "../commun/contact.js";
 import { JournalService } from "../commun/journal.service.js";
 import { LangueRequete } from "../commun/langue.js";
 import { Corps, DocCorps, Requete } from "../commun/zod.js";
@@ -78,7 +79,7 @@ export class FinancesController {
         client: sql<
           string | null
         >`nullif(trim(coalesce(${utilisateurs.prenom}, '') || ' ' || coalesce(${utilisateurs.nom}, '')), '')`,
-        telephone: utilisateurs.telephone,
+        telephone: telephoneClient,
         code: reservations.code,
       })
       .from(amendes)
@@ -113,7 +114,7 @@ export class FinancesController {
       .select({
         nom: utilisateurs.nom,
         prenom: utilisateurs.prenom,
-        telephone: utilisateurs.telephone,
+        telephone: telephoneClient,
       })
       .from(utilisateurs)
       .where(eq(utilisateurs.id, r.clientId));
@@ -297,8 +298,8 @@ export class FinancesController {
         logo,
       },
       client: {
-        nom: c ? [c.prenom, c.nom].filter(Boolean).join(" ") || c.telephone : "—",
-        telephone: c?.telephone ?? "—",
+        nom: c ? nomDe(c) : "—",
+        telephone: (c && telephoneDe(c)) ?? "—",
       },
       entreprise: ent ?? null,
       vehicule: `${v!.marque} ${v!.modele} (${v!.immatriculation})`,
@@ -343,7 +344,7 @@ export class FinancesController {
         vehicule: sql<string>`${vehicules.marque} || ' ' || ${vehicules.modele}`,
         immatriculation: vehicules.immatriculation,
         categorie: categoriesVehicule.code,
-        client: utilisateurs.telephone,
+        client: telephoneClient,
         entreprise: entreprises.raisonSociale,
         facture: factures.numero,
       })

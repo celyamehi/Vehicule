@@ -334,7 +334,7 @@ export class AvisMessagesController {
     const lignes = (await this.db.execute(sql`
       SELECT r.id AS "reservationId", r.code, r.statut, r.debut, r.fin,
              v.marque || ' ' || v.modele AS vehicule,
-             u.id AS "clientId", u.prenom, u.nom, u.telephone,
+             u.id AS "clientId", u.prenom, u.nom, coalesce(u.telephone, u.telephone_contact) AS telephone,
              dernier.texte AS "dernierTexte", dernier.auteur AS "dernierAuteur", dernier.created_at AS "dernierLe",
              (SELECT count(*)::int FROM messages m2
                WHERE m2.reservation_id = r.id AND m2.auteur = 'client' AND m2.lu_le IS NULL) AS "nonLus"

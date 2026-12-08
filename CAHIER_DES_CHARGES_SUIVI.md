@@ -41,30 +41,30 @@ automatisés · 10 migrations de base de données versionnées.
 
 ## 3. Site client
 
-| Fonction                                                                            | État | Détail                                                           |
-| ----------------------------------------------------------------------------------- | :--: | ---------------------------------------------------------------- |
-| Inscription et connexion par téléphone + code SMS                                   |  ✅  | Codes chiffrés, 5 envois par heure, 5 essais                     |
-| Connexion Google                                                                    |  ⏳  | Reportée (D6)                                                    |
-| Profil : nom, date de naissance, permis, pièce d'identité (photos)                  |  ✅  | Documents chiffrés, accès par lien signé de courte durée         |
-| Vérification des documents et badge « Profil vérifié »                              |  ✅  | Par l'administrateur                                             |
-| Recherche par ville, dates et heures                                                |  ✅  | Seuls les véhicules libres sur toute la période s'affichent      |
-| Filtres (catégorie, boîte, carburant, places, prix…) et tri (prix, note, distance)  |  ✅  |                                                                  |
-| Affichage en liste et sur carte                                                     |  ✅  | Carte OpenStreetMap                                              |
-| Pages par ville pour Google (« location voiture Béjaïa »…)                          |  ✅  | Rendu serveur                                                    |
-| Fiche véhicule : photos, prix total détaillé, caution, conditions, avis de l'agence |  ✅  |                                                                  |
-| Page publique de chaque agence (lien et QR code à partager)                         |  ✅  |                                                                  |
-| Réservation avec options et **paiement sur place**                                  |  ✅  | Confirmation par l'agence sous 2 h, sinon expiration automatique |
-| **Livraison à une adresse**                                                         |  ✅  |                                                                  |
-| Paiement en ligne (acompte)                                                         |  ⏳  | Phase 2 (Chargily)                                               |
-| Mes réservations : à venir, en cours, passées ; annulation selon la politique       |  ✅  | Remboursement calculé selon la politique figée à la réservation  |
-| Contrat et état des lieux en PDF                                                    |  ✅  |                                                                  |
-| **Messagerie** avec l'agence, appel et WhatsApp                                     |  ✅  | Temps réel                                                       |
-| **Avis** après le retour (1 à 5 étoiles + commentaire)                              |  ✅  | Un avis par location terminée                                    |
-| Confirmation par SMS                                                                |  ✅  | Fournisseur SMS interchangeable (console en développement)       |
-| Confirmation par e-mail                                                             |  ⏳  |                                                                  |
-| Langues : français, arabe (RTL), tamazight                                          |  ✅  | Le tamazight doit être relu par un locuteur natif (D17)          |
-| Anglais                                                                             |  ⏳  | Option                                                           |
-| Site **responsive** (téléphone, tablette, ordinateur)                               |  ✅  | Vérifié à 375 px de large                                        |
+| Fonction                                                                            | État | Détail                                                                                       |
+| ----------------------------------------------------------------------------------- | :--: | -------------------------------------------------------------------------------------------- |
+| Inscription et connexion par **code envoyé par e-mail**                             |  ✅  | Codes chiffrés, 5 envois par heure et par adresse, 20 par adresse IP, 5 essais (D45)         |
+| Connexion Google                                                                    |  ✅  | Active dès que `GOOGLE_CLIENT_ID` est configuré (D45)                                        |
+| Profil : nom, date de naissance, permis, pièce d'identité (photos)                  |  ✅  | Documents chiffrés, accès par lien signé de courte durée                                     |
+| Vérification des documents et badge « Profil vérifié »                              |  ✅  | Par l'administrateur                                                                         |
+| Recherche par ville, dates et heures                                                |  ✅  | Seuls les véhicules libres sur toute la période s'affichent                                  |
+| Filtres (catégorie, boîte, carburant, places, prix…) et tri (prix, note, distance)  |  ✅  |                                                                                              |
+| Affichage en liste et sur carte                                                     |  ✅  | Carte OpenStreetMap                                                                          |
+| Pages par ville pour Google (« location voiture Béjaïa »…)                          |  ✅  | Rendu serveur                                                                                |
+| Fiche véhicule : photos, prix total détaillé, caution, conditions, avis de l'agence |  ✅  |                                                                                              |
+| Page publique de chaque agence (lien et QR code à partager)                         |  ✅  |                                                                                              |
+| Réservation avec options et **paiement sur place**                                  |  ✅  | Confirmation par l'agence sous 2 h, sinon expiration automatique                             |
+| **Livraison à une adresse**                                                         |  ✅  |                                                                                              |
+| Paiement en ligne (acompte)                                                         |  ⏳  | Phase 2 (Chargily)                                                                           |
+| Mes réservations : à venir, en cours, passées ; annulation selon la politique       |  ✅  | Remboursement calculé selon la politique figée à la réservation                              |
+| Contrat et état des lieux en PDF                                                    |  ✅  |                                                                                              |
+| **Messagerie** avec l'agence, appel et WhatsApp                                     |  ✅  | Temps réel                                                                                   |
+| **Avis** après le retour (1 à 5 étoiles + commentaire)                              |  ✅  | Un avis par location terminée                                                                |
+| Confirmation par SMS                                                                |  🟡  | Prêt, mais aucun fournisseur SMS branché : le code SMS n'est actif qu'en développement (D45) |
+| Confirmation par e-mail                                                             |  ✅  | Notifications de réservation par e-mail (D45)                                                |
+| Langues : français, arabe (RTL), tamazight                                          |  ✅  | Le tamazight doit être relu par un locuteur natif (D17)                                      |
+| Anglais                                                                             |  ⏳  | Option                                                                                       |
+| Site **responsive** (téléphone, tablette, ordinateur)                               |  ✅  | Vérifié à 375 px de large                                                                    |
 
 ## 4. Logiciel des agences
 
@@ -140,7 +140,7 @@ automatisés · 10 migrations de base de données versionnées.
    prioritaire en cas de conflit (D36).
 4. **Relevé des commissions** mensuel pour chaque agence et suivi des versements.
 5. Back-office : **litiges**, **codes promo**, pages d'information.
-6. Confirmation par **e-mail**, connexion **Google**.
+6. Fournisseur **SMS** réel (passerelle Android ou prestataire), avec vérification du numéro.
 
 ### Améliorations repérées (inspirées des logiciels du marché)
 

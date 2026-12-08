@@ -4,7 +4,9 @@ import { JwtModule } from "@nestjs/jwt";
 import { CONFIG, type Config } from "../config.js";
 import { AuthController } from "./auth.controller.js";
 import { AuthService } from "./auth.service.js";
+import { EmailConsole, EmailSmtp, FournisseurEmail } from "./email.js";
 import { GardeAcces } from "./garde.js";
+import { VerificateurGoogle, VerificateurGoogleJose } from "./google.js";
 import { FournisseurSms, SmsConsole } from "./sms.js";
 
 @Global()
@@ -23,8 +25,23 @@ import { FournisseurSms, SmsConsole } from "./sms.js";
     AuthService,
     SmsConsole,
     { provide: FournisseurSms, useExisting: SmsConsole },
+    EmailConsole,
+    {
+      provide: FournisseurEmail,
+      inject: [CONFIG, EmailConsole],
+      useFactory: (c: Config, console: EmailConsole) =>
+        c.EMAIL_PROVIDER === "smtp" ? new EmailSmtp(c) : console,
+    },
+    { provide: VerificateurGoogle, useClass: VerificateurGoogleJose },
     { provide: APP_GUARD, useClass: GardeAcces },
   ],
-  exports: [AuthService, FournisseurSms, SmsConsole],
+  exports: [
+    AuthService,
+    FournisseurSms,
+    SmsConsole,
+    FournisseurEmail,
+    EmailConsole,
+    VerificateurGoogle,
+  ],
 })
 export class AuthModule {}

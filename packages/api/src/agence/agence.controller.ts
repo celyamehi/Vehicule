@@ -24,10 +24,12 @@ import { randomBytes } from "node:crypto";
 import { MS_JOUR, creerSlug, dateAlger, depuisHeureAlger, schemas } from "@lvb/shared";
 import { and, asc, desc, eq, gte, ilike, inArray, lt, or, sql } from "drizzle-orm";
 import { z } from "zod";
+import { AuthService } from "../auth/auth.service.js";
 import { MonAgence, Moi, Permission, RouteAgence } from "../auth/decorateurs.js";
 import type { ContexteAgence, UtilisateurConnecte } from "../auth/types.js";
 import { type Base, InjectBase } from "../base.js";
 import { ErreurApi, introuvable } from "../commun/erreur-api.js";
+import { telephoneClient, telephoneDe } from "../commun/contact.js";
 import { JournalService } from "../commun/journal.service.js";
 import { Corps, DocCorps, Requete } from "../commun/zod.js";
 import { Stockage } from "../fichiers/stockage.js";
@@ -46,6 +48,7 @@ export class AgenceController {
     @InjectBase() private readonly db: Base,
     private readonly journal: JournalService,
     private readonly stockage: Stockage,
+    private readonly auth: AuthService,
   ) {}
 
   /**
@@ -158,7 +161,7 @@ export class AgenceController {
           client: sql<
             string | null
           >`nullif(trim(coalesce(${utilisateurs.prenom}, '') || ' ' || coalesce(${utilisateurs.nom}, '')), '')`,
-          telephone: utilisateurs.telephone,
+          telephone: telephoneClient,
         })
         .from(reservations)
         .innerJoin(vehicules, eq(vehicules.id, reservations.vehiculeId))
@@ -352,7 +355,8 @@ export class AgenceController {
         utilisateurId: utilisateurs.id,
         nom: utilisateurs.nom,
         prenom: utilisateurs.prenom,
-        telephone: utilisateurs.telephone,
+        telephone: telephoneClient,
+        email: utilisateurs.email,
         role: membresAgence.role,
         permissions: membresAgence.permissions,
         actif: membresAgence.actif,
@@ -371,11 +375,16 @@ export class AgenceController {
     @Moi() moi: UtilisateurConnecte,
     @Corps(schemas.membreAjouter) c: z.output<typeof schemas.membreAjouter>,
   ) {
-    const [u] = await this.db
-      .insert(utilisateurs)
-      .values({ telephone: c.telephone, nom: c.nom, prenom: c.prenom })
-      .onConflictDoUpdate({ target: utilisateurs.telephone, set: { updatedAt: new Date() } })
-      .returning();
+    // L'employé se connectera avec cet e-mail (ou ce numéro) : on retrouve son compte s'il existe.
+    const u = c.email
+      ? await this.auth.trouverOuCreerParEmail(c.email, { nom: c.nom, prenom: c.prenom })
+      : (
+          await this.db
+            .insert(utilisateurs)
+            .values({ telephone: c.telephone!, nom: c.nom, prenom: c.prenom })
+            .onConflictDoUpdate({ target: utilisateurs.telephone, set: { updatedAt: new Date() } })
+            .returning()
+        )[0];
     const [m] = await this.db
       .insert(membresAgence)
       .values({
@@ -407,12 +416,7 @@ export class AgenceController {
     @MonAgence() a: ContexteAgence,
     @Moi() moi: UtilisateurConnecte,
     @Param("id", ParseUUIDPipe) id: string,
-    @Corps(
-      schemas.membreAjouter
-        .pick({ role: true, permissions: true })
-        .partial()
-        .extend({ actif: z.boolean().optional() }),
-    )
+    @Corps(schemas.membreModifier)
     c: { role?: "gerant" | "employe"; permissions?: string[]; actif?: boolean },
   ) {
     const [m] = await this.db
@@ -466,7 +470,7 @@ export class AgenceController {
         utilisateurId: utilisateurs.id,
         nom: utilisateurs.nom,
         prenom: utilisateurs.prenom,
-        telephone: utilisateurs.telephone,
+        telephone: telephoneClient,
         listeNoire: clientsAgence.listeNoire,
         notesInternes: clientsAgence.notesInternes,
         reservations: sql<number>`(SELECT count(*)::int FROM reservations r WHERE r.client_id = ${utilisateurs.id} AND r.agence_id = ${a.agenceId})`,
@@ -481,6 +485,8 @@ export class AgenceController {
                 ilike(utilisateurs.nom, motif),
                 ilike(utilisateurs.prenom, motif),
                 ilike(utilisateurs.telephone, motif),
+                ilike(utilisateurs.telephoneContact, motif),
+                ilike(utilisateurs.email, motif),
               )
             : undefined,
         ),
@@ -507,7 +513,8 @@ export class AgenceController {
       utilisateurId: fiche.u.id,
       nom: fiche.u.nom,
       prenom: fiche.u.prenom,
-      telephone: fiche.u.telephone,
+      telephone: telephoneDe(fiche.u),
+      email: fiche.u.email,
       dateNaissance: fiche.u.dateNaissance,
       notesInternes: fiche.c.notesInternes,
       listeNoire: fiche.c.listeNoire,

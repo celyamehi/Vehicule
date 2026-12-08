@@ -183,8 +183,17 @@ export const utilisateurs = pgTable(
   "utilisateurs",
   {
     ...cleId,
-    telephone: text().notNull(),
+    /**
+     * Numéro vérifié ou saisi par une agence au comptoir : identifie le client (unique).
+     * Absent pour un compte créé par e-mail ou Google (décision D45).
+     */
+    telephone: text(),
+    /** Numéro de contact déclaré par le client lui-même, non vérifié : jamais un identifiant. */
+    telephoneContact: text(),
+    /** E-mail vérifié (code reçu ou compte Google) : identifiant de connexion. */
     email: text(),
+    /** Identifiant stable du compte Google (« sub » du jeton). */
+    googleSub: text(),
     nom: text(),
     prenom: text(),
     dateNaissance: date(),
@@ -197,7 +206,13 @@ export const utilisateurs = pgTable(
   (t) => [
     uniqueIndex("utilisateurs_telephone_uq").on(t.telephone),
     uniqueIndex("utilisateurs_email_uq").on(sql`lower(${t.email})`),
+    uniqueIndex("utilisateurs_google_sub_uq").on(t.googleSub),
     check("utilisateurs_telephone_format", sql`${t.telephone} ~ '^\\+[0-9]{8,15}$'`),
+    check("utilisateurs_telephone_contact_format", sql`${t.telephoneContact} ~ '^\\+[0-9]{8,15}$'`),
+    check(
+      "utilisateurs_identifiant",
+      sql`num_nonnulls(${t.telephone}, ${t.email}, ${t.googleSub}) > 0`,
+    ),
   ],
 );
 
@@ -222,19 +237,28 @@ export const documentsIdentite = pgTable(
   (t) => [index("documents_identite_utilisateur_idx").on(t.utilisateurId)],
 );
 
-/** Codes OTP envoyés par SMS (hachés). */
+/** Codes de connexion envoyés par SMS ou par e-mail (hachés). */
 export const codesOtp = pgTable(
   "codes_otp",
   {
     ...cleId,
-    telephone: text().notNull(),
+    telephone: text(),
+    /** E-mail en minuscules. */
+    email: text(),
+    /** Adresse IP de la demande (limite d'envoi par IP). */
+    ip: text(),
     codeHash: text().notNull(),
     expireLe: timestamp({ withTimezone: true }).notNull(),
     essais: smallint().notNull().default(0),
     utiliseLe: timestamp({ withTimezone: true }),
     ...horodatage,
   },
-  (t) => [index("codes_otp_telephone_idx").on(t.telephone, t.createdAt)],
+  (t) => [
+    index("codes_otp_telephone_idx").on(t.telephone, t.createdAt),
+    index("codes_otp_email_idx").on(t.email, t.createdAt),
+    index("codes_otp_ip_idx").on(t.ip, t.createdAt),
+    check("codes_otp_destinataire", sql`num_nonnulls(${t.telephone}, ${t.email}) = 1`),
+  ],
 );
 
 /** Jetons de rafraîchissement (hachés), révocables. */

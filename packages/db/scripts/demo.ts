@@ -125,7 +125,9 @@ try {
     .where(and(eq(s.depenses.agenceId, agence.id), like(s.depenses.notes, "[démo]%")));
   await db
     .delete(s.entreprises)
-    .where(and(eq(s.entreprises.agenceId, agence.id), like(s.entreprises.notesInternes, "[démo]%")));
+    .where(
+      and(eq(s.entreprises.agenceId, agence.id), like(s.entreprises.notesInternes, "[démo]%")),
+    );
 
   const detail = (prixJour: number, jours: number, caution: number) => ({
     jours,
@@ -208,17 +210,15 @@ try {
       signePar: gerant?.id ?? null,
     },
   ]);
-  await db
-    .insert(s.paiements)
-    .values({
-      agenceId: agence.id,
-      reservationId: terminee.id,
-      type: "solde",
-      moyen: "especes",
-      montant: 13_500,
-      statut: "reussi",
-      enregistrePar: gerant?.id ?? null,
-    });
+  await db.insert(s.paiements).values({
+    agenceId: agence.id,
+    reservationId: terminee.id,
+    type: "solde",
+    moyen: "especes",
+    montant: 13_500,
+    statut: "reussi",
+    enregistrePar: gerant?.id ?? null,
+  });
   await db.insert(s.amendes).values({
     agenceId: agence.id,
     vehiculeId: clio.id,
@@ -307,17 +307,15 @@ try {
     confirmeeLe: date(-1),
     departLe: date(-1),
   });
-  await db
-    .insert(s.etatsDesLieux)
-    .values({
-      agenceId: agence.id,
-      reservationId: enCours.id,
-      moment: "depart",
-      kilometrage: 35_000,
-      carburant: 8,
-      signeLe: date(-1),
-      signePar: gerant?.id ?? null,
-    });
+  await db.insert(s.etatsDesLieux).values({
+    agenceId: agence.id,
+    reservationId: enCours.id,
+    moment: "depart",
+    kilometrage: 35_000,
+    carburant: 8,
+    signeLe: date(-1),
+    signePar: gerant?.id ?? null,
+  });
   await db.update(s.vehicules).set({ statut: "loue" }).where(eq(s.vehicules.id, logan.id));
 
   // 5. Ancienne location (Yanis) avec un avis publié, pour voir les étoiles sur le site.

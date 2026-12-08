@@ -33,7 +33,13 @@ function Profil() {
   const messageErreur = useMessageErreur();
   const { donnees: documents, recharger: rechargerDocs } =
     useDonneesClient<Document[]>("/moi/documents");
-  const [f, setF] = useState({ prenom: "", nom: "", email: "", dateNaissance: "", langue: "fr" });
+  const [f, setF] = useState({
+    prenom: "",
+    nom: "",
+    telephoneContact: "",
+    dateNaissance: "",
+    langue: "fr",
+  });
   const [permis, setPermis] = useState({
     numero: "",
     dateDelivrance: "",
@@ -47,7 +53,7 @@ function Profil() {
       setF({
         prenom: profil.prenom ?? "",
         nom: profil.nom ?? "",
-        email: profil.email ?? "",
+        telephoneContact: profil.telephoneContact ?? "",
         dateNaissance: profil.dateNaissance ?? "",
         langue: profil.langue,
       });
@@ -80,13 +86,28 @@ function Profil() {
           <Champ libelle={t("commun.nom")}>
             <Saisie value={f.nom} onChange={(e) => setF({ ...f, nom: e.target.value })} />
           </Champ>
-          <Champ libelle={t("commun.email")}>
+          {/* L'e-mail vient de la connexion (vérifié) : il ne se modifie pas ici (D45). */}
+          <Champ libelle={t("client.profil.emailConnexion")}>
             <Saisie
               type="email"
               dir="ltr"
-              value={f.email}
-              onChange={(e) => setF({ ...f, email: e.target.value })}
+              readOnly
+              value={profil?.email ?? t("client.profil.aucunEmail")}
             />
+          </Champ>
+          <Champ libelle={t("client.profil.telephoneContact")} aide={t("ui.telephoneAide")}>
+            {profil?.telephone ? (
+              <Saisie type="tel" dir="ltr" readOnly value={profil.telephone} />
+            ) : (
+              <Saisie
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                dir="ltr"
+                value={f.telephoneContact}
+                onChange={(e) => setF({ ...f, telephoneContact: e.target.value })}
+              />
+            )}
           </Champ>
           <Champ libelle={t("commun.dateNaissance")}>
             <Saisie
@@ -112,7 +133,7 @@ function Profil() {
             void executer(async () => {
               await api.patch("/moi", {
                 ...f,
-                email: f.email || null,
+                telephoneContact: profil?.telephone ? undefined : f.telephoneContact || null,
                 dateNaissance: f.dateNaissance || undefined,
               });
               await recharger();

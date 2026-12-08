@@ -23,8 +23,12 @@ export type AgenceMembre = {
 
 export type Profil = {
   id: string;
-  telephone: string;
+  /** Numéro vérifié (absent pour un compte e-mail ou Google). */
+  telephone: string | null;
+  /** Numéro de contact déclaré par le client. */
+  telephoneContact: string | null;
   email: string | null;
+  google: boolean;
   nom: string | null;
   prenom: string | null;
   dateNaissance: string | null;

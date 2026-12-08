@@ -77,10 +77,31 @@ export const otpVerifier = z.object({
 });
 export const rafraichir = z.object({ jetonRafraichissement: z.string().min(20) });
 
+/** Adresse e-mail normalisée (minuscules, sans espaces). */
+export const email = z.string().trim().toLowerCase().pipe(z.email("validation.email").max(254));
+
+/** Connexion par code envoyé par e-mail (décision D45). */
+export const emailEnvoyer = z.object({ email });
+export const emailVerifier = z.object({
+  email,
+  code: z.string().regex(/^\d{6}$/, "validation.code_otp"),
+  appareil: z.string().max(200).optional(),
+});
+/** Connexion Google : jeton d'identité (« credential ») renvoyé par Google Identity Services. */
+export const connexionGoogle = z.object({
+  credential: z.string().min(20).max(4096),
+  appareil: z.string().max(200).optional(),
+});
+
+/**
+ * L'e-mail ne se modifie pas ici : il ne vient que d'une connexion vérifiée (code ou Google),
+ * sinon on pourrait s'attribuer l'adresse de quelqu'un d'autre. Le téléphone saisi ici est un
+ * simple numéro de contact, non vérifié.
+ */
 export const profilModifier = z.object({
   nom: z.string().trim().min(1).max(100).optional(),
   prenom: z.string().trim().min(1).max(100).optional(),
-  email: z.email("validation.email").optional().nullable(),
+  telephoneContact: telephone.optional().nullable(),
   dateNaissance: dateCalendaire.optional(),
   langue: z.enum(LANGUES).optional(),
   consentement: z.literal(true).optional(),
@@ -366,13 +387,26 @@ export const tarifCreer = z
     },
   );
 
-export const membreAjouter = z.object({
-  telephone,
+const membre = z.object({
+  email: email.optional(),
+  telephone: telephone.optional(),
   nom: z.string().trim().min(1).max(100),
   prenom: z.string().trim().min(1).max(100),
   role: z.enum(["gerant", "employe"]).default("employe"),
   permissions: z.array(z.enum(PERMISSIONS_EMPLOYE)).default([]),
 });
+
+/** Employé identifié par l'e-mail avec lequel il se connectera (ou, à défaut, son téléphone). */
+export const membreAjouter = membre.refine((m) => m.email || m.telephone, {
+  message: "validation.identifiant_membre",
+  path: ["email"],
+});
+
+/** Modification d'un membre : rôle, droits, actif (Zod interdit .pick() après un .refine()). */
+export const membreModifier = membre
+  .pick({ role: true, permissions: true })
+  .partial()
+  .extend({ actif: z.boolean().optional() });
 
 export const clientAgenceModifier = z.object({
   notesInternes: z.string().max(5000).optional().nullable(),

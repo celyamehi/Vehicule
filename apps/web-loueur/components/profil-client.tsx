@@ -21,7 +21,8 @@ type Fiche = {
   utilisateurId: string;
   nom: string | null;
   prenom: string | null;
-  telephone: string;
+  telephone: string | null;
+  email: string | null;
   dateNaissance: string | null;
   notesInternes: string | null;
   listeNoire: boolean;
@@ -66,7 +67,9 @@ export function ProfilClient({
   }, [api, clientId]); // messageErreur change à chaque rendu
 
   if (!clientId) return null;
-  const nom = fiche ? [fiche.prenom, fiche.nom].filter(Boolean).join(" ") || fiche.telephone : "";
+  const nom = fiche
+    ? [fiche.prenom, fiche.nom].filter(Boolean).join(" ") || fiche.telephone || fiche.email || ""
+    : "";
   const total =
     fiche?.historique
       .filter((r) => ["confirmee", "en_cours", "terminee"].includes(r.statut))
@@ -111,26 +114,30 @@ export function ProfilClient({
                 )}
               </span>
               <h2 className="text-xl font-semibold">{nom}</h2>
-              <span className="ltr text-sm text-attenue">{fiche.telephone}</span>
+              <span className="ltr text-sm text-attenue">
+                {[fiche.telephone, fiche.email].filter(Boolean).join(" · ")}
+              </span>
               {fiche.listeNoire && (
                 <Pastille statut="liste_noire">{t("loueur.clients.listeNoire")}</Pastille>
               )}
-              <div className="mt-1 flex gap-2">
-                <a
-                  href={`tel:${fiche.telephone}`}
-                  className="inline-flex h-9 items-center gap-2 rounded-full bg-champ px-4 text-sm font-medium"
-                >
-                  <Phone className="size-4" /> {t("commun.appeler")}
-                </a>
-                <a
-                  href={`https://wa.me/${fiche.telephone.replace("+", "")}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex h-9 items-center gap-2 rounded-full bg-menthe-100 px-4 text-sm font-medium text-menthe-800"
-                >
-                  <MessageCircle className="size-4" /> {t("commun.whatsapp")}
-                </a>
-              </div>
+              {fiche.telephone && (
+                <div className="mt-1 flex gap-2">
+                  <a
+                    href={`tel:${fiche.telephone}`}
+                    className="inline-flex h-9 items-center gap-2 rounded-full bg-champ px-4 text-sm font-medium"
+                  >
+                    <Phone className="size-4" /> {t("commun.appeler")}
+                  </a>
+                  <a
+                    href={`https://wa.me/${fiche.telephone.replace("+", "")}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex h-9 items-center gap-2 rounded-full bg-menthe-100 px-4 text-sm font-medium text-menthe-800"
+                  >
+                    <MessageCircle className="size-4" /> {t("commun.whatsapp")}
+                  </a>
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-3">

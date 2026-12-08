@@ -159,7 +159,7 @@ export function Coquille({ children }: { children: ReactNode }) {
                     {initiales}
                   </span>
                   {[profil.prenom, profil.nom].filter(Boolean).join(" ") || (
-                    <span className="ltr">{profil.telephone}</span>
+                    <span className="ltr">{profil.email ?? profil.telephone}</span>
                   )}
                 </div>
               </div>

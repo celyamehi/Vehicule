@@ -31,6 +31,8 @@
     "exceljs": "^4.4.0",
     "helmet": "^8.3.0",
     "ioredis": "^5.11.1",
+    "jose": "^6.3.0",
+    "nodemailer": "^10.6.4",
     "pdfkit": "^0.17.2",
     "postgres": "^3.4.9",
     "reflect-metadata": "^0.2.2",
@@ -41,6 +43,7 @@
   "devDependencies": {
     "@swc/core": "^1.16.22",
     "@types/express": "^5.0.6",
+    "@types/nodemailer": "^8.0.2",
     "@types/pdfkit": "^0.17.7",
     "@types/supertest": "^7.2.1",
     "@vitest/coverage-v8": "^3.2.7",
