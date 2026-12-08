@@ -1,0 +1,82 @@
+# Intégration continue : à chaque envoi sur GitHub, vérifie le formatage, les types, le lint,
+# le build des 3 sites, puis lance tous les tests sur une vraie base PostgreSQL + PostGIS et un
+# stockage S3 (SeaweedFS), comme en local avec `pnpm infra:up`.
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verifications:
+    name: Formatage, types, lint, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4 # version lue dans package.json (packageManager)
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm build
+      - run: pnpm typecheck
+      - run: pnpm lint
+
+  tests:
+    name: Tests (PostgreSQL + S3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: lvb
+          POSTGRES_PASSWORD: lvb_dev
+          POSTGRES_DB: lvb_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U lvb"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+
+      # Stockage S3 de dev (mêmes identifiants que .env.example), démarré après le checkout
+      # pour pouvoir monter infra/seaweedfs/s3.json.
+      - name: Démarrer le stockage S3 (SeaweedFS)
+        run: |
+          docker run -d --name s3 -p 9000:8333 \
+            -v "$GITHUB_WORKSPACE/infra/seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro" \
+            chrislusf/seaweedfs:latest \
+            server -dir=/data -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json -volume.max=0
+          for i in $(seq 1 60); do
+            curl -s -o /dev/null http://localhost:9000 && exit 0
+            sleep 2
+          done
+          docker logs s3
+          exit 1
+
+      # Les tests lisent le .env racine (DATABASE_URL_TEST, S3, JWT…) : on reprend l'exemple.
+      - run: cp .env.example .env
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Tests (en série : une seule base de test partagée)
+        run: pnpm turbo run test --concurrency=1
