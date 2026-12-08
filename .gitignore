@@ -15,3 +15,6 @@ next-env.d.ts
 # Démo : fichiers intermédiaires (images de la vidéo, page HTML du PDF)
 demo/video/
 demo/captures/demo.html
+
+# API Rust (compilation)
+services/api-rs/target/

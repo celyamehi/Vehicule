@@ -80,3 +80,55 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: "Tests (en série, une seule base de test partagée)"
         run: pnpm turbo run test --concurrency=1
+
+  api-rust:
+    name: API Rust (D47)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: lvb
+          POSTGRES_PASSWORD: lvb_dev
+          POSTGRES_DB: lvb_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U lvb"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    defaults:
+      run:
+        working-directory: services/api-rs
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp ../../.env.example ../../.env
+
+      # Schéma de la base : les mêmes migrations SQL que l'API NestJS (packages/db).
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm turbo run build --filter=@lvb/db
+      - name: Migrations sur la base de test
+        working-directory: packages/db
+        run: pnpm exec tsx scripts/migrer.ts --test
+      - name: Traductions à jour (exportées depuis @lvb/shared)
+        run: |
+          node scripts/exporter-traductions.mjs
+          git diff --exit-code traductions.json
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: services/api-rs
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      # La variable CI fait échouer les tests de contrat si la base est injoignable.
+      - run: cargo test
