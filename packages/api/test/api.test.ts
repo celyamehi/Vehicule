@@ -1,6 +1,7 @@
 /**
  * Tests d'intégration de l'API sur une vraie base PostgreSQL (critères d'acceptation de la Phase 1).
  */
+import { randomUUID } from "node:crypto";
 import { reservations, tarifs } from "@lvb/db";
 import { eq } from "drizzle-orm";
 import { io, type Socket } from "socket.io-client";
@@ -339,6 +340,47 @@ describe("isolation stricte entre agences", () => {
         client: { telephone: nouveauTelephone(), nom: "X", prenom: "Y" },
       })
       .expect(403);
+  });
+
+  it("une agence ne peut référencer que ses propres fichiers (logo, justificatifs, photos)", async () => {
+    const a = await creerAgenceValidee(ctx, admin);
+    const victime = await connecter(ctx);
+    const cleVictime = `document_identite/${victime.id}/${randomUUID()}.jpg`;
+    const cleGerant = (usage: string) => `${usage}/${a.gerant.id}/${randomUUID()}.png`;
+
+    // Logo pointant vers la pièce d'identité d'un autre utilisateur : refusé.
+    const r = await a.g.patch("/agence/parametres", { logoUrl: cleVictime }).expect(400);
+    expect(r.body.code).toBe("FICHIER_INVALIDE");
+    // Bon dossier mais mauvais propriétaire, ou chemin détourné : refusés.
+    await a.g
+      .patch("/agence/parametres", { logoUrl: `logo/${victime.id}/${randomUUID()}.png` })
+      .expect(400);
+    await a.g
+      .patch("/agence/parametres", { logoUrl: `logo/${a.gerant.id}/../../${cleVictime}` })
+      .expect(400);
+    // Son propre logo : accepté, puis renvoyé tel quel ou retiré : accepté.
+    const logo = cleGerant("logo");
+    await a.g.patch("/agence/parametres", { logoUrl: logo }).expect(200);
+    await a.g.patch("/agence/parametres", { logoUrl: logo, battementMinutes: 60 }).expect(200);
+    await a.g.patch("/agence/parametres", { logoUrl: null }).expect(200);
+
+    // Inscription d'une agence avec les fichiers d'un autre : refusée.
+    const inscription = (champs: object) =>
+      api(ctx, a.gerant.jeton).post("/agences", {
+        raisonSociale: "Agence fichiers",
+        nif: String(Date.now()).padEnd(18, "7"),
+        registreCommerce: "06/00-999B21",
+        wilaya: 6,
+        adresse: "Rue de la Liberté, Béjaïa",
+        telephone: "0550000000",
+        ...champs,
+      });
+    await inscription({ justificatifs: [cleVictime] }).expect(400);
+    await inscription({ photos: [cleVictime] }).expect(400);
+    await inscription({
+      justificatifs: [cleGerant("justificatif_agence")],
+      photos: [cleGerant("logo")],
+    }).expect(201);
   });
 });
 

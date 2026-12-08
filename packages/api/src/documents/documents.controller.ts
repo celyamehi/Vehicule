@@ -105,7 +105,7 @@ export class DocumentsController {
     const attendu = c.moment === "depart" ? "confirmee" : "en_cours";
     if (r.statut !== attendu) throw new ErreurApi("TRANSITION_INTERDITE");
     for (const p of c.photos)
-      if (!p.cle.startsWith(`photo_etat_des_lieux/${moi.id}/`))
+      if (!Stockage.cleAppartient(p.cle, ["photo_etat_des_lieux"], moi.id))
         throw new ErreurApi("FICHIER_INVALIDE");
 
     const signature = await this.deposerSignature(c.signatureClient, id, `edl-${c.moment}`);

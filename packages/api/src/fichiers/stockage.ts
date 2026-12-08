@@ -25,6 +25,16 @@ export abstract class Stockage {
       ] ?? "bin";
     return `${usage}/${proprietaire}/${randomUUID()}.${ext}`;
   }
+
+  /**
+   * Vrai si `cle` a exactement la forme produite par `nouvelleCle` pour l'un des `usages`
+   * et ce `proprietaire`. Le format strict (pas de « .. », pas de sous-dossier) empêche de
+   * référencer le fichier d'un autre utilisateur (pièce d'identité, etc.).
+   */
+  static cleAppartient(cle: string, usages: readonly string[], proprietaire: string) {
+    const m = /^([a-z_]+)\/([0-9a-f-]{36})\/[0-9a-f-]{36}\.(jpg|png|webp|pdf|bin)$/i.exec(cle);
+    return !!m && usages.includes(m[1]!) && m[2]!.toLowerCase() === proprietaire.toLowerCase();
+  }
 }
 
 @Injectable()
