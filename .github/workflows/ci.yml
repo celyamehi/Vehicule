@@ -78,5 +78,5 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Tests (en série : une seule base de test partagée)
+      - name: "Tests (en série, une seule base de test partagée)"
         run: pnpm turbo run test --concurrency=1
