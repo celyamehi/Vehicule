@@ -25,7 +25,8 @@ type Membre = {
   id: string;
   nom: string | null;
   prenom: string | null;
-  telephone: string;
+  telephone: string | null;
+  email: string | null;
   role: "gerant" | "employe";
   permissions: string[];
   actif: boolean;
@@ -45,6 +46,7 @@ export default function Equipe() {
   const { donnees, erreur, recharger } = useDonnees<Membre[]>("/agence/membres");
   const { donnees: journal } = useDonnees<Ligne[]>(gerant ? "/agence/journal" : null);
   const [nouveau, setNouveau] = useState<{
+    email: string;
     telephone: string;
     nom: string;
     prenom: string;
@@ -71,6 +73,7 @@ export default function Equipe() {
             <Bouton
               onClick={() =>
                 setNouveau({
+                  email: "",
                   telephone: "",
                   nom: "",
                   prenom: "",
@@ -92,12 +95,14 @@ export default function Equipe() {
           {donnees.map((m) => (
             <Carte
               key={m.id}
-              titre={[m.prenom, m.nom].filter(Boolean).join(" ") || m.telephone}
+              titre={[m.prenom, m.nom].filter(Boolean).join(" ") || m.email || m.telephone || "—"}
               actions={
                 <Pastille statut={m.actif ? "actif" : "inactif"}>{t(`roles.${m.role}`)}</Pastille>
               }
             >
-              <div className="ltr mb-2 text-sm text-attenue">{m.telephone}</div>
+              <div className="ltr mb-2 text-sm text-attenue">
+                {[m.email, m.telephone].filter(Boolean).join(" · ")}
+              </div>
               {m.role === "employe" && (
                 <div className="flex flex-col gap-1.5">
                   {PERMISSIONS_EMPLOYE.map((p) => (
@@ -152,6 +157,14 @@ export default function Equipe() {
       >
         {nouveau && (
           <div className="flex flex-col gap-3">
+            <Champ libelle={t("commun.email")} aide={t("loueur.equipe.identifiantAide")}>
+              <Saisie
+                type="email"
+                dir="ltr"
+                value={nouveau.email}
+                onChange={(e) => setNouveau({ ...nouveau, email: e.target.value })}
+              />
+            </Champ>
             <Champ libelle={t("commun.telephone")}>
               <Saisie
                 type="tel"
@@ -206,7 +219,11 @@ export default function Equipe() {
               chargement={action.enCours}
               onClick={() =>
                 void action.executer(async () => {
-                  await api.post("/agence/membres", nouveau);
+                  await api.post("/agence/membres", {
+                    ...nouveau,
+                    email: nouveau.email.trim() || undefined,
+                    telephone: nouveau.telephone.trim() || undefined,
+                  });
                   setNouveau(null);
                   await recharger();
                 })

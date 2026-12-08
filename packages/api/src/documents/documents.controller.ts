@@ -21,6 +21,7 @@ import { AdresseIp, MonAgence, Moi, Permission, RouteAgence } from "../auth/deco
 import type { ContexteAgence, UtilisateurConnecte } from "../auth/types.js";
 import { type Base, InjectBase } from "../base.js";
 import { ErreurApi, introuvable } from "../commun/erreur-api.js";
+import { nomDe, telephoneDe } from "../commun/contact.js";
 import { JournalService } from "../commun/journal.service.js";
 import { Corps, DocCorps } from "../commun/zod.js";
 import { Stockage, depuisDataUrl } from "../fichiers/stockage.js";
@@ -231,10 +232,8 @@ export class DocumentsController {
         kmInclusParJour: r.conditions?.kmInclusParJour ?? l!.v.kmInclusParJour,
       },
       client: {
-        nom: client
-          ? [client.prenom, client.nom].filter(Boolean).join(" ") || client.telephone
-          : "—",
-        telephone: client?.telephone ?? "—",
+        nom: client ? nomDe(client) : "—",
+        telephone: (client && telephoneDe(client)) ?? "—",
         dateNaissance: client?.dateNaissance ?? null,
         permis: permis
           ? `${permis.numero ?? ""}${permis.dateDelivrance ? ` (${permis.dateDelivrance.split("-").reverse().join("/")})` : ""}`

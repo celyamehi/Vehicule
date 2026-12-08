@@ -27,6 +27,8 @@ export const CODES_ERREUR = [
   "IMMATRICULATION_EXISTANTE",
   "NIF_EXISTANT",
   "CATEGORIE_DIFFERENTE",
+  "METHODE_INDISPONIBLE",
+  "TELEPHONE_REQUIS",
 ] as const;
 export type CodeErreur = (typeof CODES_ERREUR)[number];
 

@@ -38,6 +38,7 @@ import { and, desc, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { type Base, InjectBase } from "../base.js";
 import { ErreurApi, introuvable } from "../commun/erreur-api.js";
+import { telephoneClient, telephoneDe } from "../commun/contact.js";
 import { JournalService } from "../commun/journal.service.js";
 import { NotificationsService } from "../notifications/notifications.service.js";
 import { Diffusion } from "../temps-reel/diffusion.js";
@@ -193,7 +194,7 @@ export class ReservationsService {
               id: utilisateurs.id,
               nom: utilisateurs.nom,
               prenom: utilisateurs.prenom,
-              telephone: utilisateurs.telephone,
+              telephone: telephoneClient,
               dateNaissance: utilisateurs.dateNaissance,
             })
             .from(utilisateurs)
@@ -288,6 +289,8 @@ export class ReservationsService {
 
     // Conditions conducteur vérifiées avant toute confirmation (règle 6.3.7).
     const [client] = await this.db.select().from(utilisateurs).where(eq(utilisateurs.id, clientId));
+    // L'agence doit pouvoir joindre le client (compte ouvert par e-mail ou Google, D45).
+    if (client && !telephoneDe(client)) throw new ErreurApi("TELEPHONE_REQUIS");
     const [permis] = await this.db
       .select()
       .from(documentsIdentite)

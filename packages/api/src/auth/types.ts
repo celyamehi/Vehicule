@@ -3,7 +3,8 @@ import type { Request } from "express";
 
 export type UtilisateurConnecte = {
   id: string;
-  telephone: string;
+  /** Absent pour un compte ouvert par e-mail ou Google. */
+  telephone: string | null;
   langue: Langue;
   admin: boolean;
 };

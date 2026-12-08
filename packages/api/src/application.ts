@@ -15,6 +15,8 @@ export async function creerApplication(): Promise<NestExpressApplication> {
   });
   const config = app.get<Config>(CONFIG);
   app.setGlobalPrefix("api/v1");
+  // Derrière un hébergeur ou Cloudflare : lire la vraie IP du visiteur (limite d'envoi des codes).
+  app.set("trust proxy", config.TRUST_PROXY);
   app.use(helmet({ crossOriginResourcePolicy: { policy: "same-site" } }));
   app.enableCors({
     origin: config.WEB_ORIGINS.split(",").map((o) => o.trim()),

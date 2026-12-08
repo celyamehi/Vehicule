@@ -23,6 +23,7 @@ import { Admin, Moi } from "../auth/decorateurs.js";
 import type { UtilisateurConnecte } from "../auth/types.js";
 import { type Base, InjectBase } from "../base.js";
 import { introuvable } from "../commun/erreur-api.js";
+import { telephoneClient } from "../commun/contact.js";
 import { JournalService } from "../commun/journal.service.js";
 import { Corps, DocCorps, Requete } from "../commun/zod.js";
 import { Stockage } from "../fichiers/stockage.js";
@@ -63,7 +64,7 @@ export class AdminController {
         vehicules: sql<number>`(SELECT count(*)::int FROM vehicules v WHERE v.agence_id = "agences"."id")`,
         gerant: sql<
           string | null
-        >`(SELECT u.telephone FROM membres_agence m JOIN utilisateurs u ON u.id = m.utilisateur_id WHERE m.agence_id = "agences"."id" AND m.role = 'gerant' ORDER BY m.created_at LIMIT 1)`,
+        >`(SELECT coalesce(u.telephone, u.email) FROM membres_agence m JOIN utilisateurs u ON u.id = m.utilisateur_id WHERE m.agence_id = "agences"."id" AND m.role = 'gerant' ORDER BY m.created_at LIMIT 1)`,
       })
       .from(agences)
       .where(
@@ -89,7 +90,7 @@ export class AdminController {
       .select({
         nom: utilisateurs.nom,
         prenom: utilisateurs.prenom,
-        telephone: utilisateurs.telephone,
+        telephone: telephoneClient,
         role: membresAgence.role,
       })
       .from(membresAgence)
@@ -174,7 +175,7 @@ export class AdminController {
       .select({
         r: reservations,
         agence: agences.raisonSociale,
-        client: utilisateurs.telephone,
+        client: telephoneClient,
         vehicule: sql<string>`${vehicules.marque} || ' ' || ${vehicules.modele}`,
       })
       .from(reservations)
@@ -189,6 +190,8 @@ export class AdminController {
             ? or(
                 ilike(reservations.code, motif),
                 ilike(utilisateurs.telephone, motif),
+                ilike(utilisateurs.telephoneContact, motif),
+                ilike(utilisateurs.email, motif),
                 ilike(agences.raisonSociale, motif),
               )
             : undefined,
@@ -214,7 +217,7 @@ export class AdminController {
     const docs = await this.db
       .select({
         d: documentsIdentite,
-        telephone: utilisateurs.telephone,
+        telephone: telephoneClient,
         nom: utilisateurs.nom,
         prenom: utilisateurs.prenom,
       })
@@ -276,7 +279,7 @@ export class AdminController {
     return this.db
       .select({
         id: utilisateurs.id,
-        telephone: utilisateurs.telephone,
+        telephone: telephoneClient,
         nom: utilisateurs.nom,
         prenom: utilisateurs.prenom,
         statut: utilisateurs.statut,
@@ -288,6 +291,8 @@ export class AdminController {
         motif
           ? or(
               ilike(utilisateurs.telephone, motif),
+              ilike(utilisateurs.telephoneContact, motif),
+              ilike(utilisateurs.email, motif),
               ilike(utilisateurs.nom, motif),
               ilike(utilisateurs.prenom, motif),
             )

@@ -18,6 +18,7 @@ import type { ContexteAgence, UtilisateurConnecte } from "../auth/types.js";
 import { type Base, InjectBase } from "../base.js";
 import { ErreurApi, introuvable } from "../commun/erreur-api.js";
 import { JournalService } from "../commun/journal.service.js";
+import { telephoneClient } from "../commun/contact.js";
 import { Corps, DocCorps, Requete } from "../commun/zod.js";
 import { versDto } from "../reservations/reservations.service.js";
 
@@ -110,7 +111,7 @@ export class EntreprisesController {
         conducteur: sql<
           string | null
         >`nullif(trim(coalesce(${utilisateurs.prenom}, '') || ' ' || coalesce(${utilisateurs.nom}, '')), '')`,
-        telephone: utilisateurs.telephone,
+        telephone: telephoneClient,
       })
       .from(reservations)
       .innerJoin(vehicules, eq(vehicules.id, reservations.vehiculeId))

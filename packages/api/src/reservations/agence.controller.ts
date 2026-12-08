@@ -8,6 +8,7 @@ import { MonAgence, Moi, Permission, RouteAgence } from "../auth/decorateurs.js"
 import type { ContexteAgence, UtilisateurConnecte } from "../auth/types.js";
 import { type Base, InjectBase } from "../base.js";
 import { JournalService } from "../commun/journal.service.js";
+import { telephoneClient } from "../commun/contact.js";
 import { Corps, DocCorps, Requete } from "../commun/zod.js";
 import { ReservationsService, versDto } from "./reservations.service.js";
 
@@ -40,6 +41,8 @@ export class ReservationsAgenceController {
             ilike(reservations.code, motif),
             ilike(utilisateurs.nom, motif),
             ilike(utilisateurs.telephone, motif),
+            ilike(utilisateurs.telephoneContact, motif),
+            ilike(utilisateurs.email, motif),
             ilike(vehicules.immatriculation, motif),
           )
         : undefined,
@@ -50,7 +53,7 @@ export class ReservationsAgenceController {
         client: sql<
           string | null
         >`nullif(trim(coalesce(${utilisateurs.prenom}, '') || ' ' || coalesce(${utilisateurs.nom}, '')), '')`,
-        telephone: utilisateurs.telephone,
+        telephone: telephoneClient,
         vehicule: sql<string>`${vehicules.marque} || ' ' || ${vehicules.modele}`,
         immatriculation: vehicules.immatriculation,
       })

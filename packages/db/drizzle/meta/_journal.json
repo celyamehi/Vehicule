@@ -71,6 +71,13 @@
       "when": 1795377448198,
       "tag": "0009_entreprises",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796718990630,
+      "tag": "0010_connexion_email_google",
+      "breakpoints": true
     }
   ]
 }

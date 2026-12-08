@@ -8,7 +8,7 @@ export const interfacesFr = {
     aideEspaceAgence:
       "Gérez vos réservations, votre flotte, votre planning et vos messages depuis votre espace agence, sur téléphone comme sur ordinateur.",
     connexionTitre: "Connexion",
-    connexionSousTitre: "Recevez un code par SMS pour vous connecter.",
+    connexionSousTitre: "Recevez un code par e-mail pour vous connecter.",
     telephoneAide: "Exemple : 0550 12 34 56",
     envoyerCode: "Recevoir le code",
     code: "Code reçu par SMS",
@@ -16,6 +16,13 @@ export const interfacesFr = {
     verifier: "Se connecter",
     changerNumero: "Changer de numéro",
     renvoyer: "Renvoyer le code",
+    emailAide: "Exemple : nom@gmail.com",
+    codeEmail: "Code reçu par e-mail",
+    codeEnvoyeEmail: "Code envoyé à {email}. Pensez à regarder dans les spams.",
+    changerEmail: "Changer d'adresse",
+    ou: "ou",
+    parTelephone: "Se connecter avec un numéro de téléphone",
+    parEmail: "Se connecter avec un e-mail",
     consentement:
       "J'accepte la politique de confidentialité et le traitement de mes données (loi 18-07).",
     reessayer: "Réessayer",
@@ -288,6 +295,7 @@ export const interfacesFr = {
       listeNoireAide: "La liste noire est propre à votre agence et n'est pas partagée.",
     },
     equipe: {
+      identifiantAide: "L'e-mail avec lequel l'employé se connectera (ou son téléphone).",
       titre: "Équipe",
       ajouter: "Ajouter un employé",
       role: "Rôle",
@@ -419,7 +427,10 @@ export const interfacesFr = {
       verso: "Verso",
       verifie: "Profil vérifié",
       enVerification: "En cours de vérification",
-      langue: "Langue des SMS",
+      emailConnexion: "E-mail de connexion",
+      aucunEmail: "Aucun (compte créé par téléphone)",
+      telephoneContact: "Téléphone (pour que l'agence puisse vous joindre)",
+      langue: "Langue des messages",
     },
     seo: {
       titreVille: "Location voiture {ville}",

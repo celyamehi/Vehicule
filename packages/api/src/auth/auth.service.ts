@@ -1,17 +1,30 @@
 import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
-import { agences, codesOtp, membresAgence, sessions, utilisateurs } from "@lvb/db";
+import {
+  CODES_PG,
+  agences,
+  codesOtp,
+  infosErreurPg,
+  membresAgence,
+  sessions,
+  utilisateurs,
+} from "@lvb/db";
 import { type Langue, traduire } from "@lvb/shared";
 import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import { type Base, InjectBase } from "../base.js";
 import { ErreurApi } from "../commun/erreur-api.js";
 import { CONFIG, type Config } from "../config.js";
+import { FournisseurEmail } from "./email.js";
+import { VerificateurGoogle } from "./google.js";
 import { FournisseurSms } from "./sms.js";
 import type { UtilisateurConnecte } from "./types.js";
 
 const DUREE_OTP_MINUTES = 5;
 const sha256 = (v: string) => createHash("sha256").update(v).digest("hex");
+
+/** À qui envoyer le code : un numéro (SMS) ou une adresse e-mail (normalisée en minuscules). */
+export type Destinataire = { telephone: string } | { email: string };
 
 export type ReponseConnexion = {
   jetonAcces: string;
@@ -26,55 +39,95 @@ export class AuthService {
     @Inject(CONFIG) private readonly config: Config,
     private readonly jwt: JwtService,
     private readonly sms: FournisseurSms,
+    private readonly email: FournisseurEmail,
+    private readonly google: VerificateurGoogle,
   ) {}
 
-  private hacherCode(telephone: string, code: string) {
+  /** Moyens de connexion proposés par l'écran de connexion. */
+  methodes() {
+    return {
+      email: true,
+      sms: this.config.CONNEXION_SMS,
+      googleClientId: this.config.GOOGLE_CLIENT_ID ?? null,
+    };
+  }
+
+  private hacherCode(identifiant: string, code: string) {
     return createHmac("sha256", this.config.JWT_REFRESH_SECRET)
-      .update(`${telephone}:${code}`)
+      .update(`${identifiant}:${code}`)
       .digest("hex");
   }
 
-  /** Envoie un code OTP à 6 chiffres par SMS (limité par heure et par numéro). */
-  async envoyerOtp(telephone: string, langue: Langue) {
+  private identifiant(d: Destinataire) {
+    return "telephone" in d ? d.telephone : d.email;
+  }
+
+  private filtreDestinataire(d: Destinataire) {
+    return "telephone" in d ? eq(codesOtp.telephone, d.telephone) : eq(codesOtp.email, d.email);
+  }
+
+  private async compterDepuisUneHeure(filtre: ReturnType<typeof eq>) {
     const [{ n }] = (await this.db
       .select({ n: sql<number>`count(*)::int` })
       .from(codesOtp)
-      .where(
-        and(
-          eq(codesOtp.telephone, telephone),
-          gt(codesOtp.createdAt, sql`now() - interval '1 hour'`),
-        ),
-      )) as [{ n: number }];
-    if (n >= this.config.OTP_MAX_ENVOIS_PAR_HEURE) throw new ErreurApi("TROP_DE_TENTATIVES");
+      .where(and(filtre, gt(codesOtp.createdAt, sql`now() - interval '1 hour'`)))) as [
+      { n: number },
+    ];
+    return n;
+  }
 
-    // En développement, les numéros de test reçoivent un code fixe (jamais en production).
+  /**
+   * Envoie un code à 6 chiffres par SMS ou par e-mail. Limité par heure et par destinataire,
+   * et par adresse IP pour qu'on ne puisse pas arroser des milliers de numéros ou d'adresses.
+   */
+  async envoyerCode(d: Destinataire, langue: Langue, ip: string | null) {
+    if ("telephone" in d && !this.config.CONNEXION_SMS) throw new ErreurApi("METHODE_INDISPONIBLE");
+    const identifiant = this.identifiant(d);
+    if (
+      (await this.compterDepuisUneHeure(this.filtreDestinataire(d))) >=
+      this.config.OTP_MAX_ENVOIS_PAR_HEURE
+    )
+      throw new ErreurApi("TROP_DE_TENTATIVES");
+    if (
+      ip &&
+      (await this.compterDepuisUneHeure(eq(codesOtp.ip, ip))) >=
+        this.config.OTP_MAX_ENVOIS_PAR_IP_HEURE
+    )
+      throw new ErreurApi("TROP_DE_TENTATIVES");
+
+    // En développement, les comptes de test reçoivent un code fixe (jamais en production).
     const codeTest =
       this.config.NODE_ENV !== "production" &&
       this.config.OTP_CODE_TEST &&
-      this.config.OTP_NUMEROS_TEST.includes(telephone)
+      this.config.OTP_NUMEROS_TEST.includes(identifiant)
         ? this.config.OTP_CODE_TEST
         : null;
     const code = codeTest ?? String(randomInt(0, 1_000_000)).padStart(6, "0");
     await this.db.insert(codesOtp).values({
-      telephone,
-      codeHash: this.hacherCode(telephone, code),
+      ...("telephone" in d ? { telephone: d.telephone } : { email: d.email }),
+      ip,
+      codeHash: this.hacherCode(identifiant, code),
       expireLe: new Date(Date.now() + DUREE_OTP_MINUTES * 60_000),
     });
-    await this.sms.envoyer(telephone, traduire(langue, "sms.otp", { code }));
+    const texte = traduire(langue, "sms.otp", { code });
+    if ("telephone" in d) await this.sms.envoyer(d.telephone, texte);
+    else await this.email.envoyer(d.email, traduire(langue, "email.sujetCode", { code }), texte);
     return { envoye: true, expireDansSecondes: DUREE_OTP_MINUTES * 60 };
   }
 
   /** Vérifie le code ; crée le compte au premier passage ; ouvre une session. */
-  async verifierOtp(
-    telephone: string,
+  async verifierCode(
+    d: Destinataire,
     code: string,
     langue: Langue,
     appareil?: string,
   ): Promise<ReponseConnexion> {
+    if ("telephone" in d && !this.config.CONNEXION_SMS) throw new ErreurApi("METHODE_INDISPONIBLE");
+    const identifiant = this.identifiant(d);
     const [otp] = await this.db
       .select()
       .from(codesOtp)
-      .where(and(eq(codesOtp.telephone, telephone), isNull(codesOtp.utiliseLe)))
+      .where(and(this.filtreDestinataire(d), isNull(codesOtp.utiliseLe)))
       .orderBy(desc(codesOtp.createdAt))
       .limit(1);
     if (!otp) throw new ErreurApi("OTP_INVALIDE");
@@ -82,7 +135,7 @@ export class AuthService {
     if (otp.expireLe.getTime() < Date.now()) throw new ErreurApi("OTP_EXPIRE");
 
     const attendu = Buffer.from(otp.codeHash, "hex");
-    const recu = Buffer.from(this.hacherCode(telephone, code), "hex");
+    const recu = Buffer.from(this.hacherCode(identifiant, code), "hex");
     if (attendu.length !== recu.length || !timingSafeEqual(attendu, recu)) {
       await this.db
         .update(codesOtp)
@@ -98,13 +151,81 @@ export class AuthService {
       .returning({ id: codesOtp.id });
     if (consomme.length === 0) throw new ErreurApi("OTP_INVALIDE");
 
-    const [utilisateur] = await this.db
-      .insert(utilisateurs)
-      .values({ telephone, langue })
-      .onConflictDoUpdate({ target: utilisateurs.telephone, set: { updatedAt: new Date() } })
-      .returning();
-    if (utilisateur!.statut !== "actif") throw new ErreurApi("ACCES_REFUSE");
-    return this.ouvrirSession(utilisateur!.id, appareil);
+    const utilisateur =
+      "telephone" in d
+        ? (
+            await this.db
+              .insert(utilisateurs)
+              .values({ telephone: d.telephone, langue })
+              .onConflictDoUpdate({
+                target: utilisateurs.telephone,
+                set: { updatedAt: new Date() },
+              })
+              .returning()
+          )[0]!
+        : await this.trouverOuCreerParEmail(d.email, { langue });
+    if (utilisateur.statut !== "actif") throw new ErreurApi("ACCES_REFUSE");
+    return this.ouvrirSession(utilisateur.id, appareil);
+  }
+
+  /** Connexion avec un compte Google (jeton d'identité vérifié côté serveur). */
+  async connexionGoogle(
+    credential: string,
+    langue: Langue,
+    appareil?: string,
+  ): Promise<ReponseConnexion> {
+    if (!this.config.GOOGLE_CLIENT_ID) throw new ErreurApi("METHODE_INDISPONIBLE");
+    const g = await this.google.verifier(credential);
+    let [u] = await this.db.select().from(utilisateurs).where(eq(utilisateurs.googleSub, g.sub));
+    if (!u && g.email && g.emailVerifie) {
+      // Même personne que le compte ouvert avec cet e-mail (vérifié par Google) : on les relie.
+      u = await this.trouverOuCreerParEmail(g.email, {
+        langue,
+        prenom: g.prenom,
+        nom: g.nom,
+      });
+      if (u.googleSub && u.googleSub !== g.sub) throw new ErreurApi("ACCES_REFUSE");
+      if (!u.googleSub)
+        [u] = await this.db
+          .update(utilisateurs)
+          .set({ googleSub: g.sub })
+          .where(eq(utilisateurs.id, u.id))
+          .returning();
+    }
+    if (!u)
+      [u] = await this.db
+        .insert(utilisateurs)
+        .values({ googleSub: g.sub, langue, prenom: g.prenom, nom: g.nom })
+        .returning();
+    if (u!.statut !== "actif") throw new ErreurApi("ACCES_REFUSE");
+    return this.ouvrirSession(u!.id, appareil);
+  }
+
+  /** Compte rattaché à cet e-mail vérifié, créé s'il n'existe pas (sans doublon en concurrence). */
+  async trouverOuCreerParEmail(
+    email: string,
+    valeurs: { langue?: Langue; prenom?: string | null; nom?: string | null },
+  ) {
+    const lire = () =>
+      this.db
+        .select()
+        .from(utilisateurs)
+        .where(sql`lower(${utilisateurs.email}) = ${email}`)
+        .then((l) => l[0]);
+    const existant = await lire();
+    if (existant) return existant;
+    try {
+      const [cree] = await this.db
+        .insert(utilisateurs)
+        .values({ email, ...valeurs })
+        .returning();
+      return cree!;
+    } catch (e) {
+      if (infosErreurPg(e)?.code !== CODES_PG.violationUnicite) throw e;
+      const apres = await lire();
+      if (!apres) throw e;
+      return apres;
+    }
   }
 
   async ouvrirSession(utilisateurId: string, appareil?: string): Promise<ReponseConnexion> {
@@ -185,7 +306,9 @@ export class AuthService {
     return {
       id: u.id,
       telephone: u.telephone,
+      telephoneContact: u.telephoneContact,
       email: u.email,
+      google: u.googleSub !== null,
       nom: u.nom,
       prenom: u.prenom,
       dateNaissance: u.dateNaissance,

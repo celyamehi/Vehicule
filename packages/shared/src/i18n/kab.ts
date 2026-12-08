@@ -78,8 +78,11 @@ export const kab: Messages = {
     IMMATRICULATION_EXISTANTE: "Tella yakan tkeṛṛust s wuṭṭun-a.",
     NIF_EXISTANT: "Tella yakan tnixt s NIF-a.",
     CATEGORIE_DIFFERENTE: "Takeṛṛust n usnifel ilaq ad tili seg yiwet n taggayt.",
+    METHODE_INDISPONIBLE: "Abrid-a n tuqqna ulac-it.",
+    TELEPHONE_REQUIS: "Rnu uṭṭun n tiliɣri-k deg umaɣnu-k akken ad k-id-tessiwel tdiwent.",
   },
   validation: {
+    identifiant_membre: "Sekcem imayl neɣ uṭṭun n tiliɣri.",
     adresse_livraison: "Sekcem tansa n tewwurt.",
     echeance_avant_date: "Azemz i d-iteddun ilaq ad yili deffir uzemz n uxeddim.",
     telephone: "Uṭṭun n tiliɣri ur yeṣeḥḥa ara.",
@@ -189,6 +192,10 @@ export const kab: Messages = {
     mer: "Ahad",
     jeu: "Amhad",
     ven: "Sem",
+  },
+  email: {
+    sujetCode: "Tangalt-ik n tuqqna: {code}",
+    sujetNotification: "Location Béjaïa — asekkeṛ-ik",
   },
   sms: {
     otp: "Tangalt-ik·im n unekcum: {code}. Ad temmet deg 5 n tesdatin. Ur tt-tefkeḍ i yiwen.",

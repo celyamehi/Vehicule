@@ -76,8 +76,11 @@ export const ar: Messages = {
     IMMATRICULATION_EXISTANTE: "توجد سيارة مسجلة بهذا الترقيم.",
     NIF_EXISTANT: "توجد وكالة مسجلة بهذا الرقم الجبائي.",
     CATEGORIE_DIFFERENTE: "يجب أن تكون السيارة البديلة من نفس الفئة.",
+    METHODE_INDISPONIBLE: "طريقة تسجيل الدخول هذه غير متاحة.",
+    TELEPHONE_REQUIS: "أضف رقم هاتفك في ملفك الشخصي حتى تتمكن الوكالة من الاتصال بك.",
   },
   validation: {
+    identifiant_membre: "أدخل بريدًا إلكترونيًا أو رقم هاتف.",
     adresse_livraison: "أدخل عنوان التوصيل.",
     echeance_avant_date: "يجب أن يكون الموعد القادم بعد تاريخ التدخل.",
     telephone: "رقم الهاتف غير صحيح.",
@@ -185,6 +188,10 @@ export const ar: Messages = {
     mer: "الأربعاء",
     jeu: "الخميس",
     ven: "الجمعة",
+  },
+  email: {
+    sujetCode: "رمز تسجيل الدخول: {code}",
+    sujetNotification: "Location Béjaïa — حجزك",
   },
   sms: {
     otp: "رمز الدخول: {code}. ينتهي بعد 5 دقائق. لا تعطه لأحد.",

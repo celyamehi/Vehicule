@@ -78,8 +78,12 @@ export const fr = {
     IMMATRICULATION_EXISTANTE: "Un véhicule avec cette immatriculation existe déjà.",
     NIF_EXISTANT: "Une agence avec ce NIF est déjà inscrite.",
     CATEGORIE_DIFFERENTE: "Le véhicule de remplacement doit être de la même catégorie.",
+    METHODE_INDISPONIBLE: "Ce moyen de connexion n'est pas disponible.",
+    TELEPHONE_REQUIS:
+      "Indiquez votre numéro de téléphone dans votre profil pour que l'agence puisse vous joindre.",
   },
   validation: {
+    identifiant_membre: "Indiquez un e-mail ou un numéro de téléphone.",
     adresse_livraison: "Indiquez l'adresse de livraison.",
     echeance_avant_date: "L'échéance doit suivre la date de l'intervention.",
     telephone: "Numéro de téléphone invalide.",
@@ -193,6 +197,10 @@ export const fr = {
     mer: "Mercredi",
     jeu: "Jeudi",
     ven: "Vendredi",
+  },
+  email: {
+    sujetCode: "Votre code de connexion : {code}",
+    sujetNotification: "Location Béjaïa — votre réservation",
   },
   sms: {
     otp: "Votre code de connexion : {code}. Il expire dans 5 minutes. Ne le communiquez à personne.",
