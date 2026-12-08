@@ -67,7 +67,7 @@ export class MoiController {
   ) {
     // Un client ne peut référencer que ses propres fichiers.
     for (const cle of Object.values(c.fichiers))
-      if (cle && !cle.startsWith(`document_identite/${moi.id}/`))
+      if (cle && !Stockage.cleAppartient(cle, ["document_identite"], moi.id))
         throw new ErreurApi("FICHIER_INVALIDE");
     const [d] = await this.db
       .insert(documentsIdentite)

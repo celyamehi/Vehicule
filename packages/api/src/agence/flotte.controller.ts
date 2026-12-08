@@ -196,7 +196,8 @@ export class FlotteController {
     @Corps(z.object({ cle: z.string().min(1).max(300) })) c: { cle: string },
   ) {
     await this.vehiculeDeLAgence(a.agenceId, id);
-    if (!c.cle.startsWith(`photo_vehicule/${moi.id}/`)) throw new ErreurApi("FICHIER_INVALIDE");
+    if (!Stockage.cleAppartient(c.cle, ["photo_vehicule"], moi.id))
+      throw new ErreurApi("FICHIER_INVALIDE");
     const [{ n }] = (await this.db
       .select({ n: sql<number>`count(*)::int` })
       .from(photosVehicule)

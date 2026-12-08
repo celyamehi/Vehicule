@@ -58,6 +58,14 @@ export class AgenceController {
     @Moi() moi: UtilisateurConnecte,
     @Corps(schemas.agenceInscrire) c: z.output<typeof schemas.agenceInscrire>,
   ) {
+    // Le gérant ne peut référencer que ses propres fichiers.
+    if (
+      !c.justificatifs.every((cle) =>
+        Stockage.cleAppartient(cle, ["justificatif_agence"], moi.id),
+      ) ||
+      !c.photos.every((cle) => Stockage.cleAppartient(cle, ["photo_vehicule", "logo"], moi.id))
+    )
+      throw new ErreurApi("FICHIER_INVALIDE");
     return this.db.transaction(async (tx) => {
       const [agence] = await tx
         .insert(agences)
@@ -98,6 +106,14 @@ export class AgenceController {
     @Moi() moi: UtilisateurConnecte,
     @Corps(schemas.agenceParametres) c: z.output<typeof schemas.agenceParametres>,
   ) {
+    // Nouveau logo : uniquement un fichier téléversé par ce gérant (garder le logo actuel reste permis).
+    if (c.logoUrl && !Stockage.cleAppartient(c.logoUrl, ["logo"], moi.id)) {
+      const [actuelle] = await this.db
+        .select({ logoUrl: agences.logoUrl })
+        .from(agences)
+        .where(eq(agences.id, a.agenceId));
+      if (actuelle?.logoUrl !== c.logoUrl) throw new ErreurApi("FICHIER_INVALIDE");
+    }
     const [agence] = await this.db
       .update(agences)
       .set(c)
