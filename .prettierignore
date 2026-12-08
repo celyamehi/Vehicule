@@ -4,3 +4,7 @@ dist
 coverage
 pnpm-lock.yaml
 CAHIER_DES_CHARGES.md
+# Fichiers générés par des outils (drizzle-kit, pnpm, script de démo)
+packages/db/drizzle/meta
+demo/captures/index.json
+pnpm-workspace.yaml
