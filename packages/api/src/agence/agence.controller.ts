@@ -400,12 +400,7 @@ export class AgenceController {
     @MonAgence() a: ContexteAgence,
     @Moi() moi: UtilisateurConnecte,
     @Param("id", ParseUUIDPipe) id: string,
-    @Corps(
-      schemas.membreAjouter
-        .pick({ role: true, permissions: true })
-        .partial()
-        .extend({ actif: z.boolean().optional() }),
-    )
+    @Corps(schemas.membreModifier)
     c: { role?: "gerant" | "employe"; permissions?: string[]; actif?: boolean },
   ) {
     const [m] = await this.db

@@ -387,20 +387,26 @@ export const tarifCreer = z
     },
   );
 
+const membre = z.object({
+  email: email.optional(),
+  telephone: telephone.optional(),
+  nom: z.string().trim().min(1).max(100),
+  prenom: z.string().trim().min(1).max(100),
+  role: z.enum(["gerant", "employe"]).default("employe"),
+  permissions: z.array(z.enum(PERMISSIONS_EMPLOYE)).default([]),
+});
+
 /** Employé identifié par l'e-mail avec lequel il se connectera (ou, à défaut, son téléphone). */
-export const membreAjouter = z
-  .object({
-    email: email.optional(),
-    telephone: telephone.optional(),
-    nom: z.string().trim().min(1).max(100),
-    prenom: z.string().trim().min(1).max(100),
-    role: z.enum(["gerant", "employe"]).default("employe"),
-    permissions: z.array(z.enum(PERMISSIONS_EMPLOYE)).default([]),
-  })
-  .refine((m) => m.email || m.telephone, {
-    message: "validation.identifiant_membre",
-    path: ["email"],
-  });
+export const membreAjouter = membre.refine((m) => m.email || m.telephone, {
+  message: "validation.identifiant_membre",
+  path: ["email"],
+});
+
+/** Modification d'un membre : rôle, droits, actif (Zod interdit .pick() après un .refine()). */
+export const membreModifier = membre
+  .pick({ role: true, permissions: true })
+  .partial()
+  .extend({ actif: z.boolean().optional() });
 
 export const clientAgenceModifier = z.object({
   notesInternes: z.string().max(5000).optional().nullable(),
