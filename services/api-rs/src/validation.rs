@@ -64,7 +64,7 @@ impl Champs {
         Self::avec_prefixe(valeur, String::new())
     }
 
-    fn avec_prefixe(valeur: Value, prefixe: String) -> Self {
+    pub(crate) fn avec_prefixe(valeur: Value, prefixe: String) -> Self {
         match valeur {
             Value::Object(objet) => Champs { objet, prefixe, erreurs: Vec::new() },
             _ => {
@@ -86,12 +86,16 @@ impl Champs {
             .push(Detail { champ: format!("{}{champ}", self.prefixe), message: message.into() });
     }
 
-    fn valeur(&self, champ: &str) -> Option<&Value> {
+    pub(crate) fn prefixe(&self) -> &str {
+        &self.prefixe
+    }
+
+    pub(crate) fn valeur(&self, champ: &str) -> Option<&Value> {
         self.objet.get(champ)
     }
 
     /// Texte d'un champ : `Absent` si absent, `Nul` si null, erreur si autre chose qu'un texte.
-    fn lire_texte(&mut self, champ: &str) -> Option<Maj<String>> {
+    pub(crate) fn lire_texte(&mut self, champ: &str) -> Option<Maj<String>> {
         match self.valeur(champ) {
             None => Some(Maj::Absent),
             Some(Value::Null) => Some(Maj::Nul),
@@ -104,7 +108,7 @@ impl Champs {
     }
 
     /// Texte obligatoire (null refusé).
-    fn texte_requis(&mut self, champ: &str) -> Option<String> {
+    pub(crate) fn texte_requis(&mut self, champ: &str) -> Option<String> {
         match self.lire_texte(champ)? {
             Maj::Valeur(v) => Some(v),
             _ => {
@@ -115,7 +119,7 @@ impl Champs {
     }
 
     /// Texte facultatif (`.optional()` : null refusé).
-    fn texte_facultatif(&mut self, champ: &str) -> Option<Option<String>> {
+    pub(crate) fn texte_facultatif(&mut self, champ: &str) -> Option<Option<String>> {
         match self.lire_texte(champ)? {
             Maj::Absent => Some(None),
             Maj::Valeur(v) => Some(Some(v)),
@@ -159,7 +163,13 @@ impl Champs {
         }
     }
 
-    fn longueur(&mut self, champ: &str, v: String, min: usize, max: usize) -> Option<String> {
+    pub(crate) fn longueur(
+        &mut self,
+        champ: &str,
+        v: String,
+        min: usize,
+        max: usize,
+    ) -> Option<String> {
         let n = v.chars().count();
         if n < min {
             self.erreur(champ, &format!("Too small: expected string to have >={min} characters"));
@@ -172,7 +182,7 @@ impl Champs {
         }
     }
 
-    fn controler<T>(
+    pub(crate) fn controler<T>(
         &mut self,
         champ: &str,
         v: String,
@@ -255,7 +265,12 @@ impl Champs {
         }
     }
 
-    fn verifier_choix(&mut self, champ: &str, v: String, permis: &[&str]) -> Option<String> {
+    pub(crate) fn verifier_choix(
+        &mut self,
+        champ: &str,
+        v: String,
+        permis: &[&str],
+    ) -> Option<String> {
         if permis.contains(&v.as_str()) {
             Some(v)
         } else {
@@ -389,8 +404,16 @@ impl<T: Valider, S: Send + Sync> FromRequest<S> for Corps<T> {
 }
 
 pub fn valider<T: Valider>(valeur: Value) -> Result<T, ErreurApi> {
+    valider_avec(valeur, T::valider)
+}
+
+/// Valide un objet JSON avec une fonction de lecture des champs.
+pub fn valider_avec<T>(
+    valeur: Value,
+    f: impl FnOnce(&mut Champs) -> Option<T>,
+) -> Result<T, ErreurApi> {
     let mut c = Champs::new(valeur);
-    let r = if c.erreurs.is_empty() { T::valider(&mut c) } else { None };
+    let r = if c.erreurs.is_empty() { f(&mut c) } else { None };
     match r {
         Some(v) if c.erreurs.is_empty() => Ok(v),
         _ => Err(ErreurApi::avec_details(
@@ -720,6 +743,15 @@ impl Champs {
             None => Some(None),
             Some(v) => self.controler(champ, v, instant_iso, "validation.date").map(Some),
         }
+    }
+}
+
+/// Corps JSON brut (objet), validé ensuite par un schéma déclaratif (`schema::valider`).
+pub struct Brut(pub Value);
+
+impl Valider for Brut {
+    fn valider(c: &mut Champs) -> Option<Self> {
+        Some(Brut(Value::Object(c.objet.clone())))
     }
 }
 

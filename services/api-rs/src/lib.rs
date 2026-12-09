@@ -1,6 +1,9 @@
 //! API Location Béjaïa en Rust (décision D47) : même contrat HTTP que l'API NestJS
 //! (`/api/v1`, JSON identique, erreurs `{ code, message, details }`), même base PostgreSQL.
+// Les tuples de lignes SQL sont lisibles tels quels.
+#![allow(clippy::type_complexity)]
 
+pub mod agence;
 pub mod auth;
 pub mod config;
 pub mod erreurs;
@@ -12,10 +15,13 @@ pub mod moi;
 pub mod notifications;
 pub mod recherche;
 pub mod regles;
+pub mod regles_entretien;
 pub mod regles_reservation;
 pub mod reservations;
+pub mod schema;
 pub mod stockage;
 pub mod systeme;
+pub mod table;
 pub mod validation;
 
 use axum::{
@@ -115,6 +121,7 @@ pub fn application(etat: Etat) -> Router {
         .merge(fichiers::routes())
         .merge(recherche::routes())
         .merge(reservations::routes())
+        .merge(agence::routes())
         .fallback(|| async { ErreurApi::new(Code::Introuvable) })
         .with_state(etat);
 

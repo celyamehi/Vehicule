@@ -90,7 +90,8 @@ En tout, environ 120 routes et 7 500 lignes de TypeScript. Les règles métier p
 | 2. Profil et fichiers | Fait : `PATCH /moi`, `/moi/documents`, `/moi/notifications`, `/fichiers/televersement` (URL signées S3)                                                                         |
 | 3. Recherche          | Fait : `/recherche`, `/vehicules/:id`, `/vehicules/:id/prix`, `/agences/page/:slug` ; règles de prix portées avec leurs tests                                                   |
 | 4. Réservations       | Fait : 19 routes client et agence, expiration toutes les 30 s, règles de réservation portées avec leurs tests. Les diffusions temps réel (Socket.IO) viendront avec la partie 8 |
-| 5 à 10                | À faire                                                                                                                                                                         |
+| 5. Agence            | Fait : inscription, paramètres, tableau de bord, planning, points de retrait, équipe, journal, clients, flotte, tarifs, entretiens. Outils génériques : `schema.rs` (validation déclarative) et `table.rs` (écriture par `jsonb_populate_record`) ; D48 |
+| 6 à 10                | À faire |
 
 ## Compiler et lancer
 

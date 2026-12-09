@@ -277,6 +277,16 @@ pub async fn connexion_google(
 }
 
 /// Compte rattaché à cet e-mail vérifié, créé s'il n'existe pas (sans doublon en concurrence).
+/// Compte d'un employé ajouté par e-mail : retrouvé, ou créé (langue française par défaut).
+pub async fn compte_par_email(
+    etat: &Etat,
+    email: &str,
+    prenom: Option<&str>,
+    nom: Option<&str>,
+) -> Result<Uuid, ErreurApi> {
+    Ok(trouver_ou_creer_par_email(etat, email, Langue::Fr, prenom, nom).await?.id)
+}
+
 async fn trouver_ou_creer_par_email(
     etat: &Etat,
     email: &str,

@@ -1,8 +1,9 @@
 //! Données de test créées directement en base : agence validée (ou non), point de retrait,
 //! véhicules avec tarif, blocage d'un créneau.
 
-use super::Contexte;
+use super::{Contexte, Reponse, nouvel_email};
 use chrono::{DateTime, Duration, Utc};
+use serde_json::Value;
 use uuid::Uuid;
 
 pub struct Agence {
@@ -128,4 +129,61 @@ impl Contexte {
         .await
         .unwrap();
     }
+
+    pub async fn compte(&self) -> Compte {
+        let email = nouvel_email();
+        let s = self.connecter_par_email(&email).await;
+        Compte {
+            jeton: s["jetonAcces"].as_str().unwrap().into(),
+            id: s["utilisateur"]["id"].as_str().unwrap().parse().unwrap(),
+            email,
+        }
+    }
+
+    /// Membre de l'agence (gérant, ou employé avec des permissions).
+    pub async fn membre(&self, a: &Agence, role: &str, permissions: Value) -> Compte {
+        let c = self.compte().await;
+        sqlx::query(
+            "INSERT INTO membres_agence (agence_id, utilisateur_id, role, permissions)
+             VALUES ($1, $2, $3::role_membre, $4)",
+        )
+        .bind(a.id)
+        .bind(c.id)
+        .bind(role)
+        .bind(permissions)
+        .execute(&self.db)
+        .await
+        .unwrap();
+        c
+    }
+
+    pub async fn appeler(
+        &self,
+        methode: &str,
+        chemin: &str,
+        jeton: &str,
+        corps: Option<Value>,
+    ) -> Reponse {
+        let methode = reqwest::Method::from_bytes(methode.as_bytes()).unwrap();
+        let mut r = self.http.request(methode, format!("{}{chemin}", self.url)).bearer_auth(jeton);
+        if let Some(c) = corps {
+            r = r.json(&c);
+        }
+        self.envoyer(r).await
+    }
+
+    pub async fn lire(&self, chemin: &str, jeton: &str) -> Reponse {
+        self.appeler("GET", chemin, jeton, None).await
+    }
+
+    pub async fn ecrire(&self, chemin: &str, jeton: &str, corps: Value) -> Reponse {
+        self.appeler("POST", chemin, jeton, Some(corps)).await
+    }
+}
+
+/// Utilisateur connecté : jeton d'accès, identifiant et e-mail.
+pub struct Compte {
+    pub jeton: String,
+    pub id: Uuid,
+    pub email: String,
 }

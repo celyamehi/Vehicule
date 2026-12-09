@@ -9,24 +9,7 @@ use commun::*;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-/// Utilisateur connecté : jeton d'accès, identifiant et e-mail.
-struct Compte {
-    jeton: String,
-    id: Uuid,
-    email: String,
-}
-
 impl Contexte {
-    async fn compte(&self) -> Compte {
-        let email = nouvel_email();
-        let s = self.connecter_par_email(&email).await;
-        Compte {
-            jeton: s["jetonAcces"].as_str().unwrap().into(),
-            id: s["utilisateur"]["id"].as_str().unwrap().parse().unwrap(),
-            email,
-        }
-    }
-
     /// Client qui remplit les conditions conducteur : téléphone, âge, permis ancien.
     async fn client_conforme(&self) -> Compte {
         let c = self.compte().await;
@@ -48,46 +31,6 @@ impl Contexte {
         .await
         .unwrap();
         c
-    }
-
-    /// Membre de l'agence (gérant, ou employé avec des permissions).
-    async fn membre(&self, a: &Agence, role: &str, permissions: Value) -> Compte {
-        let c = self.compte().await;
-        sqlx::query(
-            "INSERT INTO membres_agence (agence_id, utilisateur_id, role, permissions)
-             VALUES ($1, $2, $3::role_membre, $4)",
-        )
-        .bind(a.id)
-        .bind(c.id)
-        .bind(role)
-        .bind(permissions)
-        .execute(&self.db)
-        .await
-        .unwrap();
-        c
-    }
-
-    async fn appeler(
-        &self,
-        methode: &str,
-        chemin: &str,
-        jeton: &str,
-        corps: Option<Value>,
-    ) -> Reponse {
-        let methode = reqwest::Method::from_bytes(methode.as_bytes()).unwrap();
-        let mut r = self.http.request(methode, format!("{}{chemin}", self.url)).bearer_auth(jeton);
-        if let Some(c) = corps {
-            r = r.json(&c);
-        }
-        self.envoyer(r).await
-    }
-
-    async fn lire(&self, chemin: &str, jeton: &str) -> Reponse {
-        self.appeler("GET", chemin, jeton, None).await
-    }
-
-    async fn ecrire(&self, chemin: &str, jeton: &str, corps: Value) -> Reponse {
-        self.appeler("POST", chemin, jeton, Some(corps)).await
     }
 
     /// État des lieux saisi directement en base (la saisie arrive avec la partie 7).

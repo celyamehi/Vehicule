@@ -18,7 +18,7 @@ impl Contexte {
     }
 
     /// Connexion par e-mail ; renvoie (jeton d'accès, identifiant).
-    async fn compte(&self) -> (String, String) {
+    async fn compte_brut(&self) -> (String, String) {
         let s = self.connecter_par_email(&nouvel_email()).await;
         (
             s["jetonAcces"].as_str().unwrap().to_string(),
@@ -81,7 +81,7 @@ async fn modifie_le_profil_sans_toucher_a_l_email() {
 #[tokio::test]
 async fn piece_d_identite_televersee_puis_relue_par_url_signee() {
     let ctx = contexte!();
-    let (jeton, id) = ctx.compte().await;
+    let (jeton, id) = ctx.compte_brut().await;
     let image = b"\x89PNG\r\n\x1a\n faux contenu d'image pour le test".to_vec();
 
     let r = ctx
@@ -132,8 +132,8 @@ async fn piece_d_identite_televersee_puis_relue_par_url_signee() {
 #[tokio::test]
 async fn un_client_ne_reference_que_ses_propres_fichiers() {
     let ctx = contexte!();
-    let (jeton, id) = ctx.compte().await;
-    let (_, victime) = ctx.compte().await;
+    let (jeton, id) = ctx.compte_brut().await;
+    let (_, victime) = ctx.compte_brut().await;
     let u = || uuid::Uuid::new_v4();
     for cle in [
         format!("document_identite/{victime}/{}.jpg", u()),
@@ -173,7 +173,7 @@ async fn demande_de_televersement_controlee() {
     let corps = json!({ "usage": "logo", "typeMime": "image/png", "taille": 1000 });
     let r = ctx.post("/fichiers/televersement", corps).await;
     assert_eq!(r.statut, 401);
-    let (jeton, _) = ctx.compte().await;
+    let (jeton, _) = ctx.compte_brut().await;
     for corps in [
         json!({ "usage": "logo", "typeMime": "image/png", "taille": 0 }),
         json!({ "usage": "logo", "typeMime": "image/png", "taille": 5_000_001 }),
@@ -189,8 +189,8 @@ async fn demande_de_televersement_controlee() {
 #[tokio::test]
 async fn notifications_du_compte_seulement() {
     let ctx = contexte!();
-    let (jeton, id) = ctx.compte().await;
-    let (_, autre) = ctx.compte().await;
+    let (jeton, id) = ctx.compte_brut().await;
+    let (_, autre) = ctx.compte_brut().await;
     for (pour, type_) in [(&id, "notif.reservation_confirmee"), (&autre, "notif.autre")] {
         sqlx::query("INSERT INTO notifications (utilisateur_id, type, donnees) VALUES ($1::uuid, $2, '{\"code\":\"R-1\"}')")
             .bind(pour)
