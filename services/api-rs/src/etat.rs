@@ -25,6 +25,7 @@ pub struct Etat {
     pub email: Arc<dyn FournisseurEmail>,
     pub google: Arc<dyn VerificateurGoogle>,
     pub stockage: Arc<dyn Stockage>,
+    pub diffusion: crate::temps_reel::Diffusion,
 }
 
 /// Langue de la requête (en-tête Accept-Language).

@@ -3,9 +3,12 @@
 // Les tuples de lignes SQL sont lisibles tels quels.
 #![allow(clippy::type_complexity)]
 
+pub mod admin;
 pub mod agence;
 pub mod auth;
+pub mod avis;
 pub mod config;
+pub mod documents;
 pub mod erreurs;
 pub mod etat;
 pub mod fichiers;
@@ -13,6 +16,7 @@ pub mod i18n;
 pub mod journal;
 pub mod moi;
 pub mod notifications;
+pub mod pdf;
 pub mod recherche;
 pub mod regles;
 pub mod regles_entretien;
@@ -22,6 +26,7 @@ pub mod schema;
 pub mod stockage;
 pub mod systeme;
 pub mod table;
+pub mod temps_reel;
 pub mod validation;
 
 use axum::{
@@ -96,6 +101,7 @@ pub fn etat(config: Config, db: PgPool) -> Result<Etat, String> {
         email,
         google: Arc::new(VerificateurGoogleJwks::new(config.google_client_id.clone())),
         config: Arc::new(config),
+        diffusion: Default::default(),
     })
 }
 
@@ -114,6 +120,7 @@ pub fn application(etat: Etat) -> Router {
             HeaderName::from_static("x-agence-id"),
         ]);
 
+    let temps_reel = temps_reel::couche(&etat);
     let api = Router::new()
         .merge(systeme::routes())
         .merge(auth::routes())
@@ -122,6 +129,9 @@ pub fn application(etat: Etat) -> Router {
         .merge(recherche::routes())
         .merge(reservations::routes())
         .merge(agence::routes())
+        .merge(documents::routes())
+        .merge(avis::routes())
+        .merge(admin::routes())
         .fallback(|| async { ErreurApi::new(Code::Introuvable) })
         .with_state(etat);
 
@@ -137,6 +147,7 @@ pub fn application(etat: Etat) -> Router {
         .fallback(|| async { ErreurApi::new(Code::Introuvable) })
         .layer(middleware::from_fn(erreurs::traduire_erreurs))
         .layer(DefaultBodyLimit::max(2 * 1024 * 1024)) // signatures en data URL
+        .layer(temps_reel)
         .layer(entete("x-content-type-options", "nosniff"))
         .layer(entete("x-frame-options", "SAMEORIGIN"))
         .layer(entete("referrer-policy", "no-referrer"))

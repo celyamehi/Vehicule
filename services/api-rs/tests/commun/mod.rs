@@ -81,6 +81,7 @@ pub async fn demarrer(surcharges: &[(&str, &str)]) -> Option<Contexte> {
         sms: sms.clone(),
         email: email.clone(),
         google: google.clone(),
+        diffusion: Default::default(),
     };
     let ecoute = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let adresse = ecoute.local_addr().unwrap();

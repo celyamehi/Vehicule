@@ -1,5 +1,6 @@
 //! Réservations côté agence (section 9 : « Réservations agence »), comme `agence.controller.ts`.
 
+use crate::temps_reel::vers_agence;
 use axum::{
     Json, Router,
     extract::{Path, State},
@@ -402,6 +403,13 @@ async fn creer(
         }),
     )
     .await?;
+    vers_agence(&etat, a.agence_id, "reservation.creee", l.json.clone());
+    vers_agence(
+        &etat,
+        a.agence_id,
+        "vehicule.disponibilite_change",
+        json!({ "vehiculeId": l.r.vehicule_id }),
+    );
     Ok((StatusCode::CREATED, Json(l.json)))
 }
 
@@ -966,6 +974,7 @@ async fn bloquer(
         va.wilaya.into(),
     )
     .await?;
+    vers_agence(&etat, a.agence_id, "reservation.creee", l.json.clone());
     Ok((StatusCode::CREATED, Json(l.json)))
 }
 
@@ -985,5 +994,11 @@ async fn debloquer(
     .fetch_optional(&etat.db)
     .await?;
     supprimee.ok_or(ErreurApi::new(Code::Introuvable))?;
+    vers_agence(
+        &etat,
+        a.agence_id,
+        "reservation.statut_change",
+        json!({ "id": id, "statut": "supprimee" }),
+    );
     Ok(StatusCode::NO_CONTENT)
 }

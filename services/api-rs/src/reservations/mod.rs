@@ -19,6 +19,7 @@ use crate::etat::{Etat, iso, ligne_json};
 use crate::notifications;
 use crate::regles::{DetailPrix, VehiculeTarife, calculer_prix, tarifs_par_vehicule};
 use crate::regles_reservation::{code_aleatoire, statuts_vers};
+use crate::temps_reel::{vers_agence, vers_utilisateur};
 
 pub fn routes() -> Router<Etat> {
     client::routes().merge(agence::routes())
@@ -370,7 +371,16 @@ pub async fn transitionner<'a>(
     q.push(" RETURNING to_jsonb(r) - 'periode'");
     let brut: Option<Value> = q.build_query_scalar().fetch_optional(&etat.db).await?;
     match brut {
-        Some(b) => Ligne::depuis(b),
+        Some(b) => {
+            let l = Ligne::depuis(b)?;
+            diffuser(
+                etat,
+                &l,
+                "reservation.statut_change",
+                !["en_cours", "confirmee"].contains(&vers),
+            );
+            Ok(l)
+        }
         None => {
             charger(etat, id, filtre).await?; // INTROUVABLE si la réservation n'est pas visible
             Err(Code::TransitionInterdite.into())
@@ -406,9 +416,30 @@ pub async fn deplacer(
     .fetch_one(&etat.db)
     .await;
     match resultat {
-        Ok(b) => Ligne::depuis(b),
+        Ok(b) => {
+            let l = Ligne::depuis(b)?;
+            diffuser(etat, &l, "reservation.modifiee", true);
+            Ok(l)
+        }
         Err(e) if est_blocage_mutuel(&e) => Err(Code::VehiculeIndisponible.into()),
         Err(e) => Err(e.into()),
+    }
+}
+
+/// Diffuse un événement de réservation à l'agence et au client (temps réel, section 9) ;
+/// `disponibilite` prévient aussi que le planning du véhicule a changé.
+pub fn diffuser(etat: &Etat, l: &Ligne, evenement: &'static str, disponibilite: bool) {
+    vers_agence(etat, l.r.agence_id, evenement, l.json.clone());
+    if let Some(client) = l.r.client_id {
+        vers_utilisateur(etat, client, evenement, l.json.clone());
+    }
+    if disponibilite {
+        vers_agence(
+            etat,
+            l.r.agence_id,
+            "vehicule.disponibilite_change",
+            json!({ "vehiculeId": l.r.vehicule_id }),
+        );
     }
 }
 
@@ -452,6 +483,7 @@ pub async fn expirer(etat: &Etat) -> Result<usize, ErreurApi> {
     .await?;
     for brut in &expirees {
         let l = Ligne::depuis(brut.clone())?;
+        diffuser(etat, &l, "reservation.statut_change", true);
         if let Some(client) = l.r.client_id {
             notifications::notifier(
                 etat,

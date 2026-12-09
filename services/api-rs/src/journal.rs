@@ -15,10 +15,20 @@ pub struct Entree<'a> {
 }
 
 pub async fn noter(db: &sqlx::PgPool, e: Entree<'_>) -> Result<(), ErreurApi> {
+    noter_avec_ip(db, e, None).await
+}
+
+/// Comme [`noter`], avec l'adresse IP de l'auteur (signature d'un contrat).
+pub async fn noter_avec_ip(
+    db: &sqlx::PgPool,
+    e: Entree<'_>,
+    ip: Option<&str>,
+) -> Result<(), ErreurApi> {
     let details = if e.details.is_null() { serde_json::json!({}) } else { e.details };
     sqlx::query(
-        "INSERT INTO journal_actions (action, entite, entite_id, agence_id, utilisateur_id, details)
-         VALUES ($1, $2, $3, $4, $5, $6)",
+        "INSERT INTO journal_actions (action, entite, entite_id, agence_id, utilisateur_id, details,
+                                      ip)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)",
     )
     .bind(e.action)
     .bind(e.entite)
@@ -26,6 +36,7 @@ pub async fn noter(db: &sqlx::PgPool, e: Entree<'_>) -> Result<(), ErreurApi> {
     .bind(e.agence_id)
     .bind(e.utilisateur_id)
     .bind(details)
+    .bind(ip)
     .execute(db)
     .await?;
     Ok(())

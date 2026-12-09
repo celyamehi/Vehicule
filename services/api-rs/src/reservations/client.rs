@@ -256,6 +256,7 @@ async fn creer(
         json!({ "code": l.r.code, "vehicule": vehicule, "date": super::date_message(l.r.debut) }),
     )
     .await;
+    super::diffuser(&etat, &l, "reservation.creee", true);
     Ok((StatusCode::CREATED, Json(l.json)))
 }
 
