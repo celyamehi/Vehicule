@@ -7,6 +7,7 @@ use axum::{
     body::Bytes,
     extract::{FromRequest, Request},
 };
+use chrono::NaiveDate;
 use regex::Regex;
 use serde_json::{Map, Value, json};
 use std::sync::LazyLock;
@@ -28,35 +29,71 @@ pub trait Valider: Sized {
 /// Lecture des champs d'un objet JSON, qui accumule les erreurs.
 pub struct Champs {
     objet: Map<String, Value>,
+    /// Chemin du sous-objet (ex. « fichiers. »), pour nommer les champs en erreur.
+    prefixe: String,
     pub erreurs: Vec<Detail>,
 }
 
+/// Valeur d'un champ facultatif qui accepte aussi `null` (`.optional().nullable()` de Zod).
+#[derive(Clone, Debug, PartialEq)]
+pub enum Maj<T> {
+    /// Champ absent : ne rien changer.
+    Absent,
+    /// `null` : effacer la valeur.
+    Nul,
+    Valeur(T),
+}
+
+impl<T> Maj<T> {
+    /// Valeur à enregistrer quand le champ est présent (`Some(None)` pour `null`).
+    pub fn present(self) -> Option<Option<T>> {
+        match self {
+            Maj::Absent => None,
+            Maj::Nul => Some(None),
+            Maj::Valeur(v) => Some(Some(v)),
+        }
+    }
+}
+
+const ATTENDU_TEXTE: &str = "Invalid input: expected string, received undefined";
+
 impl Champs {
     pub fn new(valeur: Value) -> Self {
+        Self::avec_prefixe(valeur, String::new())
+    }
+
+    fn avec_prefixe(valeur: Value, prefixe: String) -> Self {
         match valeur {
-            Value::Object(objet) => Champs { objet, erreurs: Vec::new() },
-            _ => Champs {
-                objet: Map::new(),
-                erreurs: vec![Detail {
-                    champ: String::new(),
-                    message: "Invalid input: expected object".into(),
-                }],
-            },
+            Value::Object(objet) => Champs { objet, prefixe, erreurs: Vec::new() },
+            _ => {
+                let champ = prefixe.trim_end_matches('.').to_string();
+                Champs {
+                    objet: Map::new(),
+                    prefixe,
+                    erreurs: vec![Detail {
+                        champ,
+                        message: "Invalid input: expected object".into(),
+                    }],
+                }
+            }
         }
     }
 
     pub fn erreur(&mut self, champ: &str, message: &str) {
-        self.erreurs.push(Detail { champ: champ.into(), message: message.into() });
+        self.erreurs
+            .push(Detail { champ: format!("{}{champ}", self.prefixe), message: message.into() });
     }
 
-    fn texte_brut(&mut self, champ: &str, requis: bool) -> Option<String> {
-        match self.objet.get(champ) {
-            Some(Value::String(s)) => Some(s.clone()),
-            None | Some(Value::Null) if !requis => None,
-            None => {
-                self.erreur(champ, "Invalid input: expected string, received undefined");
-                None
-            }
+    fn valeur(&self, champ: &str) -> Option<&Value> {
+        self.objet.get(champ)
+    }
+
+    /// Texte d'un champ : `Absent` si absent, `Nul` si null, erreur si autre chose qu'un texte.
+    fn lire_texte(&mut self, champ: &str) -> Option<Maj<String>> {
+        match self.valeur(champ) {
+            None => Some(Maj::Absent),
+            Some(Value::Null) => Some(Maj::Nul),
+            Some(Value::String(s)) => Some(Maj::Valeur(s.clone())),
             Some(_) => {
                 self.erreur(champ, "Invalid input: expected string");
                 None
@@ -64,18 +101,59 @@ impl Champs {
         }
     }
 
+    /// Texte obligatoire (null refusé).
+    fn texte_requis(&mut self, champ: &str) -> Option<String> {
+        match self.lire_texte(champ)? {
+            Maj::Valeur(v) => Some(v),
+            _ => {
+                self.erreur(champ, ATTENDU_TEXTE);
+                None
+            }
+        }
+    }
+
+    /// Texte facultatif (`.optional()` : null refusé).
+    fn texte_facultatif(&mut self, champ: &str) -> Option<Option<String>> {
+        match self.lire_texte(champ)? {
+            Maj::Absent => Some(None),
+            Maj::Valeur(v) => Some(Some(v)),
+            Maj::Nul => {
+                self.erreur(champ, "Invalid input: expected string, received null");
+                None
+            }
+        }
+    }
+
     /// Texte obligatoire, avec longueur minimale et maximale (en caractères).
     pub fn texte(&mut self, champ: &str, min: usize, max: usize) -> Option<String> {
-        let v = self.texte_brut(champ, true)?;
+        let v = self.texte_requis(champ)?;
         self.longueur(champ, v, min, max)
     }
 
-    /// Texte facultatif (absent ou null).
+    /// Texte obligatoire sans espaces autour (`z.string().trim().min().max()`).
+    pub fn texte_net(&mut self, champ: &str, min: usize, max: usize) -> Option<String> {
+        let v = self.texte_requis(champ)?;
+        self.longueur(champ, v.trim().to_string(), min, max)
+    }
+
+    /// Texte facultatif.
     pub fn texte_optionnel(&mut self, champ: &str, max: usize) -> Option<Option<String>> {
-        match self.texte_brut(champ, false) {
-            None if self.objet.get(champ).is_some_and(|v| !v.is_null()) => None,
+        match self.texte_facultatif(champ)? {
             None => Some(None),
             Some(v) => self.longueur(champ, v, 0, max).map(Some),
+        }
+    }
+
+    /// Texte facultatif sans espaces autour.
+    pub fn texte_net_optionnel(
+        &mut self,
+        champ: &str,
+        min: usize,
+        max: usize,
+    ) -> Option<Option<String>> {
+        match self.texte_facultatif(champ)? {
+            None => Some(None),
+            Some(v) => self.longueur(champ, v.trim().to_string(), min, max).map(Some),
         }
     }
 
@@ -92,36 +170,167 @@ impl Champs {
         }
     }
 
-    /// Numéro de téléphone normalisé en E.164 (schéma `telephone`).
-    pub fn telephone(&mut self, champ: &str) -> Option<String> {
-        let v = self.texte_brut(champ, true)?;
-        let r = normaliser_telephone(&v);
+    fn controler<T>(
+        &mut self,
+        champ: &str,
+        v: String,
+        f: impl Fn(&str) -> Option<T>,
+        message: &str,
+    ) -> Option<T> {
+        let r = f(&v);
         if r.is_none() {
-            self.erreur(champ, "validation.telephone");
+            self.erreur(champ, message);
         }
         r
+    }
+
+    /// Numéro de téléphone normalisé en E.164 (schéma `telephone`).
+    pub fn telephone(&mut self, champ: &str) -> Option<String> {
+        let v = self.texte_requis(champ)?;
+        self.controler(champ, v, normaliser_telephone, "validation.telephone")
+    }
+
+    /// Téléphone facultatif, `null` pour l'effacer.
+    pub fn telephone_maj(&mut self, champ: &str) -> Option<Maj<String>> {
+        match self.lire_texte(champ)? {
+            Maj::Valeur(v) => self
+                .controler(champ, v, normaliser_telephone, "validation.telephone")
+                .map(Maj::Valeur),
+            autre => Some(autre),
+        }
     }
 
     /// Adresse e-mail en minuscules (schéma `email`).
     pub fn email(&mut self, champ: &str) -> Option<String> {
-        let v = self.texte_brut(champ, true)?;
-        let r = normaliser_email(&v);
-        if r.is_none() {
-            self.erreur(champ, "validation.email");
-        }
-        r
+        let v = self.texte_requis(champ)?;
+        self.controler(champ, v, normaliser_email, "validation.email")
     }
 
     /// Code à 6 chiffres.
     pub fn code_otp(&mut self, champ: &str) -> Option<String> {
-        let v = self.texte_brut(champ, true)?;
-        if v.len() == 6 && v.bytes().all(|b| b.is_ascii_digit()) {
+        let v = self.texte_requis(champ)?;
+        let ok = |v: &str| {
+            (v.len() == 6 && v.bytes().all(|b| b.is_ascii_digit())).then(|| v.to_string())
+        };
+        self.controler(champ, v, ok, "validation.code_otp")
+    }
+
+    /// Date du calendrier AAAA-MM-JJ (`z.iso.date`).
+    pub fn date(&mut self, champ: &str) -> Option<NaiveDate> {
+        let v = self.texte_requis(champ)?;
+        self.controler(champ, v, date_calendaire, "validation.date")
+    }
+
+    /// Date facultative (`.optional()`).
+    pub fn date_optionnelle(&mut self, champ: &str) -> Option<Option<NaiveDate>> {
+        match self.texte_facultatif(champ)? {
+            None => Some(None),
+            Some(v) => self.controler(champ, v, date_calendaire, "validation.date").map(Some),
+        }
+    }
+
+    /// Date facultative, `null` pour l'effacer.
+    pub fn date_maj(&mut self, champ: &str) -> Option<Maj<NaiveDate>> {
+        match self.lire_texte(champ)? {
+            Maj::Valeur(v) => {
+                self.controler(champ, v, date_calendaire, "validation.date").map(Maj::Valeur)
+            }
+            Maj::Absent => Some(Maj::Absent),
+            Maj::Nul => Some(Maj::Nul),
+        }
+    }
+
+    /// Valeur choisie dans une liste (`z.enum`).
+    pub fn choix(&mut self, champ: &str, permis: &[&str]) -> Option<String> {
+        let v = self.texte_requis(champ)?;
+        self.verifier_choix(champ, v, permis)
+    }
+
+    pub fn choix_optionnel(&mut self, champ: &str, permis: &[&str]) -> Option<Option<String>> {
+        match self.texte_facultatif(champ)? {
+            None => Some(None),
+            Some(v) => self.verifier_choix(champ, v, permis).map(Some),
+        }
+    }
+
+    fn verifier_choix(&mut self, champ: &str, v: String, permis: &[&str]) -> Option<String> {
+        if permis.contains(&v.as_str()) {
             Some(v)
         } else {
-            self.erreur(champ, "validation.code_otp");
+            let liste: Vec<String> = permis.iter().map(|p| format!("\"{p}\"")).collect();
+            self.erreur(champ, &format!("Invalid option: expected one of {}", liste.join("|")));
             None
         }
     }
+
+    /// `z.literal(true).optional()` : vrai si le champ vaut `true`.
+    pub fn vrai_optionnel(&mut self, champ: &str) -> Option<bool> {
+        match self.valeur(champ) {
+            None => Some(false),
+            Some(Value::Bool(true)) => Some(true),
+            Some(_) => {
+                self.erreur(champ, "Invalid input: expected true");
+                None
+            }
+        }
+    }
+
+    /// Entier compris entre `min` et `max`.
+    pub fn entier(&mut self, champ: &str, min: i64, max: i64) -> Option<i64> {
+        let n = match self.valeur(champ) {
+            Some(Value::Number(n)) => n.as_i64().or_else(|| {
+                n.as_f64().filter(|f| f.fract() == 0.0 && f.abs() < 9e15).map(|f| f as i64)
+            }),
+            None => {
+                self.erreur(champ, "Invalid input: expected number, received undefined");
+                return None;
+            }
+            Some(_) => {
+                self.erreur(champ, "Invalid input: expected number");
+                return None;
+            }
+        };
+        match n {
+            None => {
+                self.erreur(champ, "Invalid input: expected int, received number");
+                None
+            }
+            Some(n) if n < min => {
+                self.erreur(champ, &format!("Too small: expected number to be >={min}"));
+                None
+            }
+            Some(n) if n > max => {
+                self.erreur(champ, &format!("Too big: expected number to be <={max}"));
+                None
+            }
+            Some(n) => Some(n),
+        }
+    }
+
+    /// Sous-objet obligatoire : `f` lit ses champs, les erreurs gardent le chemin complet.
+    pub fn objet<T>(&mut self, champ: &str, f: impl FnOnce(&mut Champs) -> Option<T>) -> Option<T> {
+        let valeur = match self.valeur(champ) {
+            None => {
+                self.erreur(champ, "Invalid input: expected object, received undefined");
+                return None;
+            }
+            Some(v) => v.clone(),
+        };
+        let mut sous = Champs::avec_prefixe(valeur, format!("{}{champ}.", self.prefixe));
+        let r = if sous.erreurs.is_empty() { f(&mut sous) } else { None };
+        let ok = sous.erreurs.is_empty();
+        self.erreurs.append(&mut sous.erreurs);
+        if ok { r } else { None }
+    }
+}
+
+/// Date AAAA-MM-JJ existante (le 2026-02-30 est refusé).
+pub fn date_calendaire(v: &str) -> Option<NaiveDate> {
+    let b = v.as_bytes();
+    if b.len() != 10 || b[4] != b'-' || b[7] != b'-' {
+        return None;
+    }
+    NaiveDate::parse_from_str(v, "%Y-%m-%d").ok()
 }
 
 static TELEPHONE_E164: LazyLock<Regex> =

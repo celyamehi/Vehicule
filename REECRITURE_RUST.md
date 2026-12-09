@@ -78,11 +78,12 @@ En tout, environ 120 routes et 7 500 lignes de TypeScript. Les règles métier p
 
 ## Avancement
 
-| Partie       | État                                                                                 |
-| ------------ | ------------------------------------------------------------------------------------ |
-| 0. Socle     | Fait : config, erreurs traduites, validation, garde d'accès, `/sante`, `/categories` |
-| 1. Connexion | Fait : `/auth/*` (e-mail, SMS, Google, rafraîchir, déconnexion), `GET /moi`          |
-| 2 à 10       | À faire                                                                              |
+| Partie                | État                                                                                                    |
+| --------------------- | ------------------------------------------------------------------------------------------------------- |
+| 0. Socle              | Fait : config, erreurs traduites, validation, garde d'accès, `/sante`, `/categories`                    |
+| 1. Connexion          | Fait : `/auth/*` (e-mail, SMS, Google, rafraîchir, déconnexion), `GET /moi`                             |
+| 2. Profil et fichiers | Fait : `PATCH /moi`, `/moi/documents`, `/moi/notifications`, `/fichiers/televersement` (URL signées S3) |
+| 3 à 10                | À faire                                                                                                 |
 
 ## Compiler et lancer
 

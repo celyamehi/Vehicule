@@ -5,7 +5,10 @@ pub mod auth;
 pub mod config;
 pub mod erreurs;
 pub mod etat;
+pub mod fichiers;
 pub mod i18n;
+pub mod moi;
+pub mod stockage;
 pub mod systeme;
 pub mod validation;
 
@@ -46,14 +49,37 @@ pub async fn connecter_base(url: &str) -> Result<PgPool, sqlx::Error> {
         .await
 }
 
+/// Stockage S3 décrit par la configuration.
+pub fn stockage_s3(s3: &config::ConfigS3) -> stockage::StockageS3 {
+    stockage::StockageS3::new(
+        stockage::Identifiants {
+            region: s3.region.clone(),
+            cle_acces: s3.cle_acces.clone(),
+            cle_secrete: s3.cle_secrete.clone(),
+        },
+        s3.bucket.clone(),
+        &s3.endpoint,
+        s3.url_publique.as_deref(),
+    )
+}
+
 /// État de production : fournisseurs réels selon la configuration.
 pub fn etat(config: Config, db: PgPool) -> Result<Etat, String> {
     let email: Arc<dyn FournisseurEmail> = match &config.email {
         ModeEmail::Console => Arc::new(EmailConsole::default()),
         ModeEmail::Smtp { url } => Arc::new(EmailSmtp::new(url, &config.email_expediteur)?),
     };
+    let stockage = Arc::new(stockage_s3(&config.s3));
+    // Un stockage lent ne doit jamais bloquer le démarrage de l'API.
+    let a_preparer = stockage.clone();
+    tokio::spawn(async move {
+        if let Err(e) = a_preparer.preparer_bucket().await {
+            tracing::warn!("stockage S3 indisponible : {e}");
+        }
+    });
     Ok(Etat {
         db,
+        stockage,
         sms: Arc::new(SmsConsole::default()),
         email,
         google: Arc::new(VerificateurGoogleJwks::new(config.google_client_id.clone())),
@@ -79,6 +105,8 @@ pub fn application(etat: Etat) -> Router {
     let api = Router::new()
         .merge(systeme::routes())
         .merge(auth::routes())
+        .merge(moi::routes())
+        .merge(fichiers::routes())
         .fallback(|| async { ErreurApi::new(Code::Introuvable) })
         .with_state(etat);
 

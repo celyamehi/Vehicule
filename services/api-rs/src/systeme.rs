@@ -1,4 +1,4 @@
-//! Routes système : santé, référentiel des catégories, et profil (`/moi`, lecture).
+//! Routes système : santé et référentiel des catégories.
 
 use axum::{Json, Router, extract::State, routing::get};
 use chrono::{DateTime, Utc};
@@ -6,15 +6,11 @@ use serde::Serialize;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use crate::auth::{garde::Connecte, service};
 use crate::erreurs::ErreurApi;
 use crate::etat::{Etat, iso, serialiser_date};
 
 pub fn routes() -> Router<Etat> {
-    Router::new()
-        .route("/sante", get(sante))
-        .route("/categories", get(categories))
-        .route("/moi", get(moi))
+    Router::new().route("/sante", get(sante)).route("/categories", get(categories))
 }
 
 async fn sante() -> Json<Value> {
@@ -43,11 +39,4 @@ async fn categories(State(etat): State<Etat>) -> Result<Json<Vec<Categorie>>, Er
     .fetch_all(&etat.db)
     .await?;
     Ok(Json(l))
-}
-
-async fn moi(
-    State(etat): State<Etat>,
-    Connecte(u): Connecte,
-) -> Result<Json<service::Profil>, ErreurApi> {
-    Ok(Json(service::profil(&etat, u.id).await?))
 }

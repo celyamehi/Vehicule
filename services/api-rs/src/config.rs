@@ -16,6 +16,18 @@ pub enum ModeEmail {
     Smtp { url: String },
 }
 
+/// Stockage compatible S3 (SeaweedFS en développement).
+#[derive(Clone, Debug)]
+pub struct ConfigS3 {
+    pub endpoint: String,
+    pub region: String,
+    pub bucket: String,
+    pub cle_acces: String,
+    pub cle_secrete: String,
+    /// Adresse publique du stockage vue par les navigateurs (URL signées).
+    pub url_publique: Option<String>,
+}
+
 #[derive(Clone, Debug)]
 pub struct Config {
     pub environnement: Environnement,
@@ -34,6 +46,7 @@ pub struct Config {
     /// Nombre de proxys devant l'API, pour lire la vraie adresse IP du visiteur.
     pub trust_proxy: usize,
     pub web_origins: Vec<String>,
+    pub s3: ConfigS3,
     pub otp_max_envois_par_heure: i64,
     pub otp_max_essais: i16,
     pub otp_max_envois_par_ip_heure: i64,
@@ -138,6 +151,20 @@ impl Config {
             .map(|o| o.trim().to_string())
             .filter(|o| !o.is_empty())
             .collect();
+        let mut requis = |cle: &'static str| {
+            texte(cle).unwrap_or_else(|| {
+                invalides.push(cle);
+                String::new()
+            })
+        };
+        let s3 = ConfigS3 {
+            cle_acces: requis("S3_ACCESS_KEY"),
+            cle_secrete: requis("S3_SECRET_KEY"),
+            endpoint: texte("S3_ENDPOINT").unwrap_or_else(|| "http://localhost:9000".into()),
+            region: texte("S3_REGION").unwrap_or_else(|| "us-east-1".into()),
+            bucket: texte("S3_BUCKET").unwrap_or_else(|| "lvb".into()),
+            url_publique: texte("S3_URL_PUBLIQUE"),
+        };
         let otp_code_test = texte("OTP_CODE_TEST");
         if let Some(c) = &otp_code_test
             && (c.len() != 6 || !c.bytes().all(|b| b.is_ascii_digit()))
@@ -165,6 +192,7 @@ impl Config {
             google_client_id,
             trust_proxy,
             web_origins,
+            s3,
             otp_max_envois_par_heure: nombre!("OTP_MAX_ENVOIS_PAR_HEURE", 5),
             otp_max_essais: nombre!("OTP_MAX_ESSAIS", 5),
             otp_max_envois_par_ip_heure: nombre!("OTP_MAX_ENVOIS_PAR_IP_HEURE", 20),
@@ -226,6 +254,8 @@ mod tests {
         ("DATABASE_URL", "postgres://x"),
         ("JWT_ACCESS_SECRET", "secret-acces"),
         ("JWT_REFRESH_SECRET", "secret-rafraichissement"),
+        ("S3_ACCESS_KEY", "acces"),
+        ("S3_SECRET_KEY", "secret"),
     ];
 
     #[test]
@@ -245,6 +275,10 @@ mod tests {
         assert_eq!(c.otp_max_envois_par_ip_heure, 20);
         assert_eq!(c.web_origins.len(), 3);
         assert!(c.google_client_id.is_none());
+        assert_eq!(
+            (c.s3.endpoint.as_str(), c.s3.bucket.as_str()),
+            ("http://localhost:9000", "lvb")
+        );
     }
 
     #[test]

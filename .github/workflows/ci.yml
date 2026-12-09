@@ -82,7 +82,7 @@ jobs:
         run: pnpm turbo run test --concurrency=1
 
   api-rust:
-    name: API Rust (D47)
+    name: API Rust (D47, PostgreSQL + S3)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
@@ -105,6 +105,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: cp ../../.env.example ../../.env
+
+      # Stockage S3 de dev (SeaweedFS), comme pour les tests NestJS : les tests de contrat
+      # téléversent et relisent de vrais fichiers par URL signée.
+      - name: Démarrer le stockage S3 (SeaweedFS)
+        working-directory: .
+        run: |
+          docker run -d --name s3 -p 9000:8333             -v "$GITHUB_WORKSPACE/infra/seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro"             chrislusf/seaweedfs:latest             server -dir=/data -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json -volume.max=0
+          for i in $(seq 1 60); do
+            curl -s -o /dev/null http://localhost:9000 && exit 0
+            sleep 2
+          done
+          docker logs s3
+          exit 1
 
       # Schéma de la base : les mêmes migrations SQL que l'API NestJS (packages/db).
       - uses: pnpm/action-setup@v4

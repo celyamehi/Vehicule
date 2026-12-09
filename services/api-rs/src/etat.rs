@@ -15,6 +15,7 @@ use crate::auth::{
 };
 use crate::config::Config;
 use crate::i18n::Langue;
+use crate::stockage::Stockage;
 
 #[derive(Clone)]
 pub struct Etat {
@@ -23,6 +24,7 @@ pub struct Etat {
     pub sms: Arc<dyn FournisseurSms>,
     pub email: Arc<dyn FournisseurEmail>,
     pub google: Arc<dyn VerificateurGoogle>,
+    pub stockage: Arc<dyn Stockage>,
 }
 
 /// Langue de la requête (en-tête Accept-Language).
