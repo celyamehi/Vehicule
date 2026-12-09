@@ -2,7 +2,10 @@
 //! équipe, journal et clients, comme `agence.controller.ts`. Flotte, tarifs et entretiens sont
 //! dans les sous-modules.
 
+pub mod caisse;
+pub mod entreprises;
 pub mod entretiens;
+pub mod finances;
 pub mod flotte;
 
 use axum::{
@@ -46,6 +49,9 @@ pub fn routes() -> Router<Etat> {
         .route("/agence/reservations/{id}/documents-client", get(documents_client))
         .merge(flotte::routes())
         .merge(entretiens::routes())
+        .merge(caisse::routes())
+        .merge(finances::routes())
+        .merge(entreprises::routes())
 }
 
 /// Journalise une action de l'agence.
@@ -248,7 +254,7 @@ async fn parametres(
 // ---- Tableau de bord et planning --------------------------------------------------------------
 
 /// Minuit à Alger le jour donné.
-fn minuit_alger(d: NaiveDate) -> chrono::DateTime<Utc> {
+pub fn minuit_alger(d: NaiveDate) -> chrono::DateTime<Utc> {
     d.and_hms_opt(0, 0, 0).unwrap().and_local_timezone(fuseau_alger()).unwrap().to_utc()
 }
 
