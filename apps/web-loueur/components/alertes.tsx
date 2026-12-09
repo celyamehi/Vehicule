@@ -193,7 +193,7 @@ export function FournisseurAlertes({ children }: { children: ReactNode }) {
                 setMessagesRecus((x) => x.filter((y) => y.id !== m.id));
                 routeur.push(`/messages?r=${m.reservationId}`);
               }}
-              className="verre flex items-start gap-3 rounded-3xl p-4 text-start shadow-[var(--shadow-relief)] ring-1 ring-black/5"
+              className="verre flex items-start gap-3 rounded-3xl p-4 text-start shadow-[var(--shadow-relief)] ring-1 ring-separateur"
             >
               <PuceIcone icone={MessagesSquare} ton="ciel" />
               <span className="min-w-0 flex-1">
@@ -215,7 +215,7 @@ export function FournisseurAlertes({ children }: { children: ReactNode }) {
           {alertes.map((a) => (
             <div
               key={a.id}
-              className="verre rounded-3xl p-4 shadow-[var(--shadow-relief)] ring-1 ring-black/5"
+              className="verre rounded-3xl p-4 shadow-[var(--shadow-relief)] ring-1 ring-separateur"
             >
               <div className="flex items-start gap-3">
                 <PuceIcone icone={BellRing} ton="peche" />

@@ -108,7 +108,7 @@ export default function FicheEntreprise({ params }: { params: Promise<{ id: stri
                 </Bouton>
                 <Link
                   href={`/reservations/nouvelle?entreprise=${e.id}`}
-                  className="inline-flex h-10 items-center gap-2 rounded-full bg-marque-600 px-4 text-sm font-medium text-white transition hover:bg-marque-700"
+                  className="inline-flex h-10 items-center gap-2 rounded-full bg-marque-600 px-4 text-sm font-medium text-white transition hover:brightness-110"
                 >
                   <Plus className="size-4" /> {t("loueur.nav.nouvelleReservation")}
                 </Link>

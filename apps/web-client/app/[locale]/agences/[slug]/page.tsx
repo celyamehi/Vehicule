@@ -99,7 +99,7 @@ export default async function PageAgencePublique({ params, searchParams }: Props
 
   return (
     <div className="flex flex-col gap-8">
-      <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-marque-50 via-lavande-50 to-menthe-50 p-6 sm:p-10">
+      <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-b from-marque-50 to-surface p-6 sm:p-10">
         <div
           className="absolute -end-16 -top-16 size-64 rounded-full bg-marque-200/50 blur-3xl"
           aria-hidden
@@ -186,7 +186,7 @@ export default async function PageAgencePublique({ params, searchParams }: Props
                 href={`/vehicules/${v.id}`}
                 className="group overflow-hidden rounded-[var(--radius-carte)] bg-surface shadow-[var(--shadow-douce)] transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-relief)]"
               >
-                <div className="flex aspect-[16/10] items-center justify-center overflow-hidden bg-gradient-to-br from-marque-50 to-lavande-50">
+                <div className="flex aspect-[16/10] items-center justify-center overflow-hidden bg-gradient-to-br from-champ to-fond">
                   {v.photo ? (
                     <img
                       src={v.photo}

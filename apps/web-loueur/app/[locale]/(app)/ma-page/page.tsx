@@ -38,7 +38,7 @@ export default function MaPage() {
     void QRCode.toDataURL(url, {
       width: 640,
       margin: 2,
-      color: { dark: "#1f2766", light: "#ffffff" },
+      color: { dark: "#1d1d1f", light: "#ffffff" },
     }).then(setQr);
   }, [url]);
 
@@ -115,7 +115,7 @@ export default function MaPage() {
                 <a
                   href={qr}
                   download={`qr-${a.slug}.png`}
-                  className="inline-flex h-11 items-center gap-2 rounded-full bg-champ px-5 text-[15px] font-medium transition hover:bg-[#ececf1]"
+                  className="inline-flex h-11 items-center gap-2 rounded-full bg-champ px-5 text-[15px] font-medium transition hover:bg-champ-survol"
                 >
                   <Download className="size-[18px]" strokeWidth={2} />
                   {t("pageAgence.telechargerQr")}

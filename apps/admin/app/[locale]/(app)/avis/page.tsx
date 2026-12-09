@@ -44,7 +44,9 @@ export default function ModerationAvis() {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[28px] font-semibold tracking-tight">{t("avis.titre")}</h1>
+        <h1 className="text-[28px] font-semibold leading-tight tracking-tight">
+          {t("avis.titre")}
+        </h1>
         <div className="flex rounded-full bg-champ p-1 text-sm">
           {[true, false].map((v) => (
             <button

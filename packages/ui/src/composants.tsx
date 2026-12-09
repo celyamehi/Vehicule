@@ -41,12 +41,11 @@ export function Bouton({
       {...props}
       disabled={props.disabled || chargement}
       className={cx(
-        "inline-flex select-none items-center justify-center gap-2 rounded-full font-medium transition duration-200 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marque-500 disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100",
-        taille === "petite" ? "h-9 px-4 text-sm" : "h-11 px-5 text-[15px]",
+        "inline-flex select-none items-center justify-center gap-2 rounded-full font-medium tracking-[-0.01em] transition active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marque-500 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none disabled:active:scale-100",
+        taille === "petite" ? "h-9 px-4 text-[13px]" : "h-11 px-5 text-[15px]",
         variante === "principal" &&
-          "bg-marque-600 text-white shadow-[0_6px_16px_-6px_rgb(76_93_228/0.6)] hover:bg-marque-700",
-        variante === "secondaire" &&
-          "bg-surface text-encre shadow-[0_0_0_1px_rgb(0_0_0/0.08)] hover:bg-fond",
+          "bg-marque-600 text-white shadow-[var(--shadow-accent)] hover:brightness-110",
+        variante === "secondaire" && "bg-champ text-encre hover:bg-champ-survol",
         variante === "danger" && "bg-rose-50 text-danger-700 hover:bg-rose-100",
         variante === "fantome" && "text-marque-700 hover:bg-marque-50",
         className,
@@ -121,7 +120,7 @@ export function Champ({
 }) {
   return (
     <label className={cx("flex flex-col gap-1.5 text-sm", className)}>
-      <span className="ps-1 font-medium text-encre">{libelle}</span>
+      <span className="ps-1 text-[13px] font-medium text-encre/85">{libelle}</span>
       {children}
       {aide && !erreur && <span className="ps-1 text-xs text-attenue">{aide}</span>}
       {erreur && <span className="ps-1 text-xs text-danger-700">{erreur}</span>}
@@ -130,7 +129,7 @@ export function Champ({
 }
 
 const styleSaisie =
-  "rounded-xl border border-transparent bg-champ px-3.5 py-2.5 text-[15px] text-encre outline-none transition placeholder:text-attenue/70 hover:bg-[#ececf1] focus:border-marque-300 focus:bg-surface focus:ring-4 focus:ring-marque-100 disabled:opacity-60";
+  "rounded-[var(--radius-champ)] border border-transparent bg-champ px-3.5 py-2.5 text-[15px] text-encre outline-none transition placeholder:text-attenue/70 hover:bg-champ-survol focus:border-marque-500 focus:bg-surface focus:ring-4 focus:ring-marque-500/20 disabled:cursor-not-allowed disabled:opacity-50";
 
 /** Pleine largeur par défaut, sauf si une largeur est donnée (w-auto, w-48…). */
 const largeur = (className?: string) =>
@@ -143,7 +142,7 @@ export const Saisie = ({ className, ...p }: InputHTMLAttributes<HTMLInputElement
       styleSaisie,
       largeur(className),
       p.type === "file" &&
-        "file:me-3 file:rounded-full file:border-0 file:bg-marque-100 file:px-3 file:py-1 file:text-sm file:font-medium file:text-marque-700",
+        "file:me-3 file:rounded-full file:border-0 file:bg-marque-50 file:px-3 file:py-1 file:text-sm file:font-medium file:text-marque-700",
       className,
     )}
   />
@@ -195,7 +194,7 @@ export function Carte({
   return (
     <section
       className={cx(
-        "min-w-0 rounded-[var(--radius-carte)] bg-surface p-5 shadow-[var(--shadow-douce)]",
+        "min-w-0 rounded-[var(--radius-carte)] bg-surface p-5 shadow-[var(--shadow-douce)] sm:p-6",
         className,
       )}
     >
@@ -204,7 +203,7 @@ export function Carte({
           {titre && (
             <div className="flex items-center gap-3">
               {icone && <PuceIcone icone={icone} ton={ton} taille="petite" />}
-              <h2 className="text-[17px] font-semibold text-encre">{titre}</h2>
+              <h2 className="text-[17px] font-semibold tracking-tight text-encre">{titre}</h2>
             </div>
           )}
           {actions}
@@ -266,7 +265,10 @@ export function Message({
   return (
     <div
       role={ton === "erreur" ? "alert" : "status"}
-      className={cx("flex items-start gap-2.5 rounded-2xl px-4 py-3 text-sm", classe)}
+      className={cx(
+        "flex items-start gap-2.5 rounded-2xl px-4 py-3 text-sm leading-relaxed",
+        classe,
+      )}
     >
       <Icone className="mt-0.5 size-[18px] shrink-0" strokeWidth={2} aria-hidden />
       <div className="min-w-0">{children}</div>
@@ -277,7 +279,7 @@ export function Message({
 export function Chargement() {
   return (
     <div className="flex justify-center p-10" role="status" aria-live="polite">
-      <span className="size-7 animate-spin rounded-full border-[3px] border-marque-200 border-t-marque-600" />
+      <span className="size-7 animate-spin rounded-full border-[3px] border-trait border-t-marque-600" />
     </div>
   );
 }
@@ -298,23 +300,23 @@ export function Modale({
   if (!ouverte) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[rgb(29_29_31/0.28)] backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex animate-fondu items-end justify-center bg-black/30 backdrop-blur-md sm:items-center sm:p-4"
       onClick={onFermer}
       role="presentation"
     >
       <div
         role="dialog"
         aria-modal="true"
-        className="max-h-[92vh] w-full overflow-y-auto rounded-t-[1.75rem] bg-surface p-6 shadow-[var(--shadow-relief)] sm:max-w-lg sm:rounded-[1.75rem]"
+        className="max-h-[92vh] w-full animate-feuille overflow-y-auto rounded-t-[1.75rem] bg-surface p-6 shadow-[var(--shadow-relief)] sm:max-w-lg sm:rounded-[1.75rem] sm:p-7"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-trait sm:hidden" aria-hidden />
         <div className="mb-5 flex items-start justify-between gap-3">
-          <h2 className="text-xl font-semibold">{titre}</h2>
+          <h2 className="text-xl font-semibold tracking-tight">{titre}</h2>
           <button
             type="button"
             onClick={onFermer}
-            className="rounded-full bg-champ p-1.5 text-attenue hover:text-encre"
+            className="rounded-full bg-champ p-1.5 text-attenue transition hover:bg-champ-survol hover:text-encre"
             aria-label={t("commun.fermer")}
           >
             <X className="size-4" strokeWidth={2.4} />
@@ -341,12 +343,12 @@ export function Indicateur({
   ton?: Ton;
 }) {
   return (
-    <div className="min-w-0 rounded-[var(--radius-carte)] bg-surface p-5 shadow-[var(--shadow-douce)]">
+    <div className="min-w-0 rounded-[var(--radius-carte)] bg-surface p-5 shadow-[var(--shadow-douce)] sm:p-6">
       <div className="flex items-center justify-between gap-2">
-        <div className="text-sm text-attenue">{libelle}</div>
+        <div className="text-[13px] font-medium text-attenue">{libelle}</div>
         {icone && <PuceIcone icone={icone} ton={ton} taille="petite" />}
       </div>
-      <div className="mt-2 text-[28px] font-semibold leading-tight tracking-tight tabular-nums text-encre">
+      <div className="mt-2 text-[30px] font-semibold leading-tight tracking-tight tabular-nums text-encre">
         {valeur}
       </div>
       {aide && <div className="mt-1 text-xs text-attenue">{aide}</div>}
@@ -379,7 +381,7 @@ export function Periode({ debut, fin }: { debut: ReactNode; fin: ReactNode }) {
 /** État vide d'une liste, avec icône. */
 export function Vide({ icone, children }: { icone: LucideIcon; children: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-3 px-4 py-10 text-center text-sm text-attenue">
+    <div className="flex flex-col items-center gap-3 px-4 py-12 text-center text-sm text-attenue">
       <PuceIcone icone={icone} ton="neutre" taille="grande" />
       <div>{children}</div>
     </div>

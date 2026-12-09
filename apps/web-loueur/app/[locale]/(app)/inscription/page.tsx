@@ -47,7 +47,9 @@ export default function Inscription() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <h1 className="mb-1 text-xl font-semibold">{t("loueur.inscription.titre")}</h1>
+      <h1 className="mb-1 text-[28px] font-semibold leading-tight tracking-tight">
+        {t("loueur.inscription.titre")}
+      </h1>
       <p className="mb-4 text-sm text-attenue">{t("loueur.inscription.intro")}</p>
       <Carte>
         <form onSubmit={soumettre} className="grid gap-4 sm:grid-cols-2">

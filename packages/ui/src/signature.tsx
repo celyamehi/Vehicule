@@ -52,7 +52,7 @@ export function PadSignature({
       <canvas
         ref={ref}
         style={{ height: hauteur, touchAction: "none" }}
-        className="w-full rounded-lg border-2 border-dashed border-trait bg-white"
+        className="w-full rounded-2xl border-2 border-dashed border-trait bg-white"
         aria-label={t("ui.signerIci")}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
@@ -79,7 +79,7 @@ export function PadSignature({
         <span>{t("ui.signerIci")}</span>
         <button
           type="button"
-          className="text-marque-700 underline"
+          className="font-medium text-marque-700 hover:underline"
           onClick={() => {
             const c = ref.current!;
             c.getContext("2d")!.clearRect(0, 0, c.width, c.height);

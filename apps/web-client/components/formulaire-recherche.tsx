@@ -108,7 +108,7 @@ export function FormulaireRecherche({
       </Segment>
       <button
         type="submit"
-        className="inline-flex h-14 shrink-0 items-center justify-center gap-2 rounded-[1.4rem] bg-marque-600 px-6 text-[15px] font-semibold text-white shadow-[0_8px_20px_-8px_rgb(76_93_228/0.8)] transition hover:bg-marque-700 active:scale-[0.97]"
+        className="inline-flex h-14 shrink-0 items-center justify-center gap-2 rounded-[1.4rem] bg-marque-600 px-6 text-[15px] font-semibold text-white shadow-[var(--shadow-accent)] transition hover:brightness-110 active:scale-[0.97]"
       >
         <Search className="size-5" strokeWidth={2.2} />
         {t("commun.rechercher")}

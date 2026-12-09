@@ -32,7 +32,9 @@ export default function Indicateurs() {
   if (!s) return <Chargement />;
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-xl font-semibold">{t("admin.nav.tableau")}</h1>
+      <h1 className="text-[28px] font-semibold leading-tight tracking-tight">
+        {t("admin.nav.tableau")}
+      </h1>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Indicateur
           libelle={t("admin.stats.agencesActives")}

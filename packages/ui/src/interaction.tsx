@@ -193,13 +193,13 @@ export function FilMessages({
           maxLength={2000}
           placeholder={t("messagerie.placeholder")}
           aria-label={t("messagerie.placeholder")}
-          className="max-h-32 min-h-11 flex-1 resize-none rounded-[1.4rem] bg-champ px-4 py-2.5 text-[15px] outline-none transition focus:bg-surface focus:ring-4 focus:ring-marque-100"
+          className="max-h-32 min-h-11 flex-1 resize-none rounded-[1.4rem] bg-champ px-4 py-2.5 text-[15px] outline-none transition focus:bg-surface focus:ring-4 focus:ring-marque-500/20"
         />
         <button
           type="submit"
           disabled={envoi || !texte.trim()}
           aria-label={t("messagerie.envoyer")}
-          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-marque-600 text-white transition hover:bg-marque-700 active:scale-95 disabled:opacity-40"
+          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-marque-600 text-white transition hover:brightness-110 active:scale-95 disabled:opacity-40"
         >
           <SendHorizontal className="size-5 rtl:rotate-180" strokeWidth={2} />
         </button>

@@ -26,7 +26,9 @@ export default function Documents() {
     void api.post(`/admin/documents/${id}/decision`, { decision }).then(recharger);
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-xl font-semibold">{t("admin.documents.titre")}</h1>
+      <h1 className="text-[28px] font-semibold leading-tight tracking-tight">
+        {t("admin.documents.titre")}
+      </h1>
       {erreur && <Message ton="erreur">{erreur}</Message>}
       {!donnees ? (
         <Chargement />

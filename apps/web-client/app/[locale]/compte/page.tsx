@@ -66,7 +66,9 @@ function Liste() {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex items-center justify-between gap-2">
-        <h1 className="text-xl font-bold">{t("client.mesReservations.titre")}</h1>
+        <h1 className="text-[28px] font-semibold leading-tight tracking-tight">
+          {t("client.mesReservations.titre")}
+        </h1>
         <div className="flex gap-2">
           <Link
             href="/profil"
@@ -80,8 +82,8 @@ function Liste() {
         </div>
       </div>
       {profil && profil.agences.length > 0 && (
-        <div className="flex flex-col gap-3 rounded-[var(--radius-carte)] bg-gradient-to-br from-lavande-50 to-marque-50 p-5 sm:flex-row sm:items-center">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-surface text-lavande-800 shadow-sm">
+        <div className="flex flex-col gap-3 rounded-[var(--radius-carte)] bg-gradient-to-br from-marque-50 to-surface p-5 sm:flex-row sm:items-center">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-surface text-marque-600 shadow-sm">
             <Store className="size-6" strokeWidth={1.8} />
           </span>
           <div className="min-w-0 flex-1">

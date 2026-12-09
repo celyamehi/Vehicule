@@ -63,7 +63,9 @@ export default async function PageVille({
       : null;
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">{t("client.seo.titreVille", { ville: v.commune })}</h1>
+      <h1 className="text-[28px] font-semibold leading-tight tracking-tight">
+        {t("client.seo.titreVille", { ville: v.commune })}
+      </h1>
       <p className="text-attenue">{t("client.seo.descriptionVille", { ville: v.commune })}</p>
       <div>
         <FormulaireRecherche debut={dates.debut} fin={dates.fin} commune={v.commune} compact />

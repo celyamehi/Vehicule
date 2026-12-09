@@ -131,7 +131,9 @@ function Tunnel({ id }: { id: string }) {
         <div className="mb-4 flex justify-center">
           <PuceIcone icone={CheckCircle2} ton="menthe" taille="grande" />
         </div>
-        <h1 className="mb-2 text-xl font-bold">{t("client.reservation.succesTitre")}</h1>
+        <h1 className="mb-2 text-[28px] font-semibold leading-tight tracking-tight">
+          {t("client.reservation.succesTitre")}
+        </h1>
         <p className="mb-4 text-sm">
           {resultat.statut === "confirmee"
             ? t("client.reservation.succesConfirmee")
@@ -151,7 +153,9 @@ function Tunnel({ id }: { id: string }) {
   return (
     <div className="mx-auto grid max-w-4xl gap-4 lg:grid-cols-[1fr_320px]">
       <div className="flex flex-col gap-4">
-        <h1 className="text-xl font-bold">{t("client.reservation.titre")}</h1>
+        <h1 className="text-[28px] font-semibold leading-tight tracking-tight">
+          {t("client.reservation.titre")}
+        </h1>
         {!profil ? (
           <Carte>
             <p className="mb-3 text-sm text-attenue">{t("client.reservation.connexionRequise")}</p>

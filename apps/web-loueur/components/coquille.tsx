@@ -67,19 +67,15 @@ function Accueil({ children }: { children: ReactNode }) {
   return (
     <main className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden p-4">
       <div
-        className="pointer-events-none absolute -start-32 -top-32 size-96 rounded-full bg-marque-200/60 blur-3xl"
-        aria-hidden
-      />
-      <div
-        className="pointer-events-none absolute -bottom-40 -end-24 size-[28rem] rounded-full bg-peche-100 blur-3xl"
+        className="pointer-events-none absolute -top-48 start-1/2 h-96 w-[40rem] -translate-x-1/2 rounded-full bg-marque-200/40 blur-3xl rtl:translate-x-1/2"
         aria-hidden
       />
       <div className="relative w-full max-w-sm">
-        <div className="mb-6 flex items-center justify-center gap-3">
-          <span className="flex size-11 items-center justify-center rounded-2xl bg-marque-600 text-white shadow-[0_8px_20px_-8px_rgb(76_93_228/0.8)]">
-            <CarFront className="size-6" strokeWidth={1.9} />
+        <div className="mb-8 flex flex-col items-center justify-center gap-3">
+          <span className="flex size-14 items-center justify-center rounded-[1.1rem] bg-marque-600 text-white shadow-[var(--shadow-accent)]">
+            <CarFront className="size-7" strokeWidth={1.8} />
           </span>
-          <span className="text-lg font-semibold">{t("commun.nomPlateforme")}</span>
+          <span className="text-xl font-semibold tracking-tight">{t("commun.nomPlateforme")}</span>
         </div>
         <Carte>{children}</Carte>
         <div className="mt-5 flex justify-center">
@@ -114,7 +110,7 @@ export function Coquille({ children }: { children: ReactNode }) {
           <Message ton="info">{t("loueur.inscription.aucuneAgence")}</Message>
           <Link
             href="/inscription"
-            className="flex h-11 items-center justify-center rounded-full bg-marque-600 font-medium text-white"
+            className="flex h-11 items-center justify-center rounded-full bg-marque-600 font-medium text-white shadow-[var(--shadow-accent)] transition hover:brightness-110 active:scale-[0.97]"
           >
             {t("loueur.inscription.titre")}
           </Link>
@@ -144,10 +140,10 @@ export function Coquille({ children }: { children: ReactNode }) {
   return (
     <FournisseurAlertes>
       <div className="flex min-h-dvh flex-col lg:flex-row">
-        <aside className="verre sticky top-0 z-30 border-b border-black/5 lg:h-dvh lg:w-64 lg:shrink-0 lg:border-b-0 lg:border-e lg:bg-surface/60">
+        <aside className="verre sticky top-0 z-30 border-b border-separateur lg:h-dvh lg:w-64 lg:shrink-0 lg:border-b-0 lg:border-e lg:bg-surface/60">
           <div className="flex items-center justify-between gap-3 px-4 py-3 lg:flex-col lg:items-stretch lg:px-5 lg:pt-6">
             <div className="flex min-w-0 items-center gap-3">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-marque-600 text-white shadow-[0_8px_20px_-10px_rgb(76_93_228/0.9)]">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-marque-600 text-white shadow-[var(--shadow-accent)]">
                 <CarFront className="size-5" strokeWidth={1.9} />
               </span>
               <div className="min-w-0">
@@ -169,7 +165,7 @@ export function Coquille({ children }: { children: ReactNode }) {
               {profil.agences.length > 1 && (
                 <select
                   aria-label={t("loueur.inscription.choisirAgence")}
-                  className="h-9 max-w-36 rounded-full bg-champ px-3 text-sm"
+                  className="h-9 max-w-36 cursor-pointer rounded-full bg-champ px-3 text-sm outline-none transition hover:bg-champ-survol focus:ring-4 focus:ring-marque-500/20"
                   value={agenceId ?? ""}
                   onChange={(e) => {
                     choisirAgence(e.target.value);
@@ -198,10 +194,10 @@ export function Coquille({ children }: { children: ReactNode }) {
                     href={href}
                     aria-current={actif ? "page" : undefined}
                     className={cx(
-                      "group flex shrink-0 items-center gap-3 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-medium transition",
+                      "group flex shrink-0 items-center gap-3 whitespace-nowrap rounded-[0.7rem] px-3 py-2 text-sm font-medium transition",
                       actif
-                        ? "bg-marque-600 text-white shadow-[0_6px_16px_-8px_rgb(76_93_228/0.9)]"
-                        : "text-encre/80 hover:bg-black/[0.04] hover:text-encre",
+                        ? "bg-marque-600 text-white shadow-[var(--shadow-accent)]"
+                        : "text-encre/80 hover:bg-voile hover:text-encre",
                     )}
                   >
                     <Icone
@@ -221,7 +217,7 @@ export function Coquille({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={() => void deconnecter()}
-              className="flex shrink-0 items-center gap-3 whitespace-nowrap rounded-xl px-3 py-2 text-start text-sm font-medium text-attenue transition hover:bg-black/[0.04] lg:mt-4"
+              className="flex shrink-0 items-center gap-3 whitespace-nowrap rounded-xl px-3 py-2 text-start text-sm font-medium text-attenue transition hover:bg-voile hover:text-encre lg:mt-4"
             >
               <LogOut className="size-[18px]" strokeWidth={1.9} />
               {t("commun.deconnexion")}
@@ -292,9 +288,9 @@ export function EnTete({
   actions?: ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-[28px] font-semibold leading-tight tracking-tight">{titre}</h1>
+        <h1 className="text-[30px] font-semibold leading-tight tracking-tight">{titre}</h1>
         {sousTitre && <p className="mt-1 text-[15px] text-attenue">{sousTitre}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
@@ -315,7 +311,7 @@ export function LienBouton({
   return (
     <Link
       href={href}
-      className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-marque-600 px-5 text-[15px] font-medium text-white shadow-[0_6px_16px_-6px_rgb(76_93_228/0.6)] transition hover:bg-marque-700 active:scale-[0.97]"
+      className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-marque-600 px-5 text-[15px] font-medium text-white shadow-[var(--shadow-accent)] transition hover:brightness-110 active:scale-[0.97]"
     >
       {Icone && <Icone className="size-[18px]" strokeWidth={2} />}
       {children}
