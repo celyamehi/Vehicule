@@ -382,7 +382,11 @@ async fn entretiens_rappels_et_rentabilite() {
     assert_eq!(tdb.corps["chiffreAffairesMois"], 0);
     let planning = ctx
         .lire(
-            &format!("/agence/planning?debut={}&fin={}", q(&iso(jour(0, 0))), q(&iso(jour(7, 0)))),
+            &format!(
+                "/agence/planning?debut={}&fin={}",
+                q(&iso(jour(0, 10))),
+                q(&iso(jour(7, 10)))
+            ),
             &gerant.jeton,
         )
         .await;
