@@ -20,6 +20,9 @@ async fn main() {
         eprintln!("{e}");
         std::process::exit(1);
     });
+    if etat.config.jobs_actifs {
+        lvb_api::reservations::lancer_expiration(etat.clone());
+    }
     let app = lvb_api::application(etat);
 
     let ecoute = tokio::net::TcpListener::bind(("0.0.0.0", port)).await.unwrap_or_else(|e| {

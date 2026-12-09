@@ -45,6 +45,8 @@ pub struct Config {
     pub google_client_id: Option<String>,
     /// Nombre de proxys devant l'API, pour lire la vraie adresse IP du visiteur.
     pub trust_proxy: usize,
+    /// Tâches planifiées (expiration des réservations), désactivables pour les tests.
+    pub jobs_actifs: bool,
     pub web_origins: Vec<String>,
     pub s3: ConfigS3,
     pub otp_max_envois_par_heure: i64,
@@ -143,6 +145,7 @@ impl Config {
             .unwrap_or_else(|| "Location Béjaïa <no-reply@localhost>".into());
         let google_client_id = texte("GOOGLE_CLIENT_ID");
         let trust_proxy = nombre!("TRUST_PROXY", 0);
+        let jobs_actifs = booleen("JOBS_ACTIFS", &mut invalides).unwrap_or(true);
         let web_origins = texte("WEB_ORIGINS")
             .unwrap_or_else(|| {
                 "http://localhost:3000,http://localhost:3001,http://localhost:3002".into()
@@ -191,6 +194,7 @@ impl Config {
             email_expediteur,
             google_client_id,
             trust_proxy,
+            jobs_actifs,
             web_origins,
             s3,
             otp_max_envois_par_heure: nombre!("OTP_MAX_ENVOIS_PAR_HEURE", 5),

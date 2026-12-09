@@ -582,6 +582,147 @@ pub fn parametres_url(requete: &str) -> Value {
     Value::Object(objet)
 }
 
+// ---- Corps de requête : champs supplémentaires -----------------------------------------------
+
+impl Champs {
+    /// Vrai si aucune erreur n'a encore été relevée (les `refine` de Zod ne courent qu'alors).
+    pub fn sans_erreur(&self) -> bool {
+        self.erreurs.is_empty()
+    }
+
+    /// Vrai si le champ est présent (même nul).
+    pub fn present(&self, champ: &str) -> bool {
+        self.valeur(champ).is_some()
+    }
+
+    /// `z.boolean().default(defaut)`.
+    pub fn booleen(&mut self, champ: &str, defaut: bool) -> Option<bool> {
+        match self.valeur(champ) {
+            None => Some(defaut),
+            Some(Value::Bool(b)) => Some(*b),
+            Some(_) => {
+                self.erreur(champ, "Invalid input: expected boolean");
+                None
+            }
+        }
+    }
+
+    /// Entier facultatif (`.optional()`).
+    pub fn entier_optionnel(&mut self, champ: &str, min: i64, max: i64) -> Option<Option<i64>> {
+        if self.valeur(champ).is_none() {
+            Some(None)
+        } else {
+            self.entier(champ, min, max).map(Some)
+        }
+    }
+
+    /// Montant en dinars (entier ≥ 0, ou > 0 si `strict`), messages de `montant` / `montantStrict`.
+    pub fn montant(&mut self, champ: &str, strict: bool) -> Option<i64> {
+        let n = match self.valeur(champ) {
+            Some(Value::Number(n)) => n.as_f64(),
+            None => {
+                self.erreur(champ, "Invalid input: expected number, received undefined");
+                return None;
+            }
+            Some(_) => {
+                self.erreur(champ, "Invalid input: expected number");
+                return None;
+            }
+        }?;
+        if n.fract() != 0.0 || n.abs() > 9e15 {
+            self.erreur(champ, "validation.entier");
+            None
+        } else if (strict && n <= 0.0) || n < 0.0 {
+            self.erreur(champ, "validation.positif");
+            None
+        } else {
+            Some(n as i64)
+        }
+    }
+
+    pub fn montant_optionnel(&mut self, champ: &str) -> Option<Option<i64>> {
+        if self.valeur(champ).is_none() { Some(None) } else { self.montant(champ, false).map(Some) }
+    }
+
+    /// Identifiant UUID obligatoire.
+    pub fn uuid(&mut self, champ: &str) -> Option<Uuid> {
+        let v = self.texte_requis(champ)?;
+        self.controler(champ, v, |v| Uuid::try_parse(v).ok(), "validation.identifiant")
+    }
+
+    /// Identifiant UUID facultatif et nullable (`.optional().nullable()`).
+    pub fn uuid_nullable(&mut self, champ: &str) -> Option<Option<Uuid>> {
+        match self.lire_texte(champ)? {
+            Maj::Absent | Maj::Nul => Some(None),
+            Maj::Valeur(v) => self
+                .controler(champ, v, |v| Uuid::try_parse(v).ok(), "validation.identifiant")
+                .map(Some),
+        }
+    }
+
+    /// Date AAAA-MM-JJ facultative et nullable.
+    pub fn date_nullable(&mut self, champ: &str) -> Option<Option<NaiveDate>> {
+        match self.valeur(champ) {
+            None | Some(Value::Null) => Some(None),
+            Some(_) => self.date(champ).map(Some),
+        }
+    }
+
+    /// Sous-objet facultatif.
+    pub fn objet_optionnel<T>(
+        &mut self,
+        champ: &str,
+        f: impl FnOnce(&mut Champs) -> Option<T>,
+    ) -> Option<Option<T>> {
+        if self.valeur(champ).is_none() { Some(None) } else { self.objet(champ, f).map(Some) }
+    }
+
+    /// Tableau de valeurs permises (`z.array(z.enum(...)).max(max).default([])`).
+    pub fn tableau_choix(
+        &mut self,
+        champ: &str,
+        permis: &[&str],
+        max: usize,
+    ) -> Option<Vec<String>> {
+        let liste = match self.valeur(champ) {
+            None => return Some(Vec::new()),
+            Some(Value::Array(l)) => l.clone(),
+            Some(_) => {
+                self.erreur(champ, "Invalid input: expected array");
+                return None;
+            }
+        };
+        if liste.len() > max {
+            self.erreur(champ, &format!("Too big: expected array to have <={max} items"));
+            return None;
+        }
+        let mut sortie = Vec::new();
+        let mut ok = true;
+        for (i, v) in liste.into_iter().enumerate() {
+            let chemin = format!("{champ}.{i}");
+            match v {
+                Value::String(s) => match self.verifier_choix(&chemin, s, permis) {
+                    Some(s) => sortie.push(s),
+                    None => ok = false,
+                },
+                _ => {
+                    self.erreur(&chemin, "Invalid input: expected string");
+                    ok = false;
+                }
+            }
+        }
+        ok.then_some(sortie)
+    }
+
+    /// Instant facultatif dans les paramètres d'URL.
+    pub fn instant_optionnel(&mut self, champ: &str) -> Option<Option<DateTime<Utc>>> {
+        match self.texte_facultatif(champ)? {
+            None => Some(None),
+            Some(v) => self.controler(champ, v, instant_iso, "validation.date").map(Some),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

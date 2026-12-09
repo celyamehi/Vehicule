@@ -37,6 +37,11 @@ pub enum Code {
     TelephoneRequis,
     TarifIntrouvable,
     OptionIndisponible,
+    ClientListeNoire,
+    ConditionsConducteur,
+    TransitionInterdite,
+    EtatDesLieuxManquant,
+    CategorieDifferente,
 }
 
 impl Code {
@@ -63,6 +68,11 @@ impl Code {
             Code::TelephoneRequis => "TELEPHONE_REQUIS",
             Code::TarifIntrouvable => "TARIF_INTROUVABLE",
             Code::OptionIndisponible => "OPTION_INDISPONIBLE",
+            Code::ClientListeNoire => "CLIENT_LISTE_NOIRE",
+            Code::ConditionsConducteur => "CONDITIONS_CONDUCTEUR",
+            Code::TransitionInterdite => "TRANSITION_INTERDITE",
+            Code::EtatDesLieuxManquant => "ETAT_DES_LIEUX_MANQUANT",
+            Code::CategorieDifferente => "CATEGORIE_DIFFERENTE",
         }
     }
 
@@ -77,9 +87,10 @@ impl Code {
             Code::NonAuthentifie | Code::JetonInvalide | Code::OtpInvalide | Code::OtpExpire => {
                 StatusCode::UNAUTHORIZED
             }
-            Code::AccesRefuse | Code::AgenceNonValidee | Code::AgenceSuspendue => {
-                StatusCode::FORBIDDEN
-            }
+            Code::AccesRefuse
+            | Code::AgenceNonValidee
+            | Code::AgenceSuspendue
+            | Code::ClientListeNoire => StatusCode::FORBIDDEN,
             Code::TropDeTentatives => StatusCode::TOO_MANY_REQUESTS,
             Code::ErreurInterne => StatusCode::INTERNAL_SERVER_ERROR,
             _ => StatusCode::CONFLICT,

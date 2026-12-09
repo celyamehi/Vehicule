@@ -7,9 +7,13 @@ pub mod erreurs;
 pub mod etat;
 pub mod fichiers;
 pub mod i18n;
+pub mod journal;
 pub mod moi;
+pub mod notifications;
 pub mod recherche;
 pub mod regles;
+pub mod regles_reservation;
+pub mod reservations;
 pub mod stockage;
 pub mod systeme;
 pub mod validation;
@@ -110,6 +114,7 @@ pub fn application(etat: Etat) -> Router {
         .merge(moi::routes())
         .merge(fichiers::routes())
         .merge(recherche::routes())
+        .merge(reservations::routes())
         .fallback(|| async { ErreurApi::new(Code::Introuvable) })
         .with_state(etat);
 

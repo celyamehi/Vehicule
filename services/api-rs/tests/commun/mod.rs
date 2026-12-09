@@ -2,7 +2,10 @@
 //! migrée par `pnpm --filter @lvb/db db:migrer`) et un vrai stockage S3 (SeaweedFS).
 //!
 //! Sans base joignable, les tests sont sautés en local, mais échouent en CI (variable `CI`).
-#![allow(dead_code)]
+#![allow(dead_code, unused_imports)]
+
+mod donnees;
+pub use donnees::*;
 
 use async_trait::async_trait;
 use lvb_api::{
@@ -36,6 +39,7 @@ pub struct Contexte {
     pub sms: Arc<SmsConsole>,
     pub google: Arc<GoogleFaux>,
     pub db: sqlx::PgPool,
+    pub etat: Etat,
 }
 
 /// Démarre un serveur Rust sur un port libre, avec des variables propres au test.
@@ -80,7 +84,7 @@ pub async fn demarrer(surcharges: &[(&str, &str)]) -> Option<Contexte> {
     };
     let ecoute = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let adresse = ecoute.local_addr().unwrap();
-    let app = lvb_api::application(etat);
+    let app = lvb_api::application(etat.clone());
     tokio::spawn(async move {
         axum::serve(ecoute, app.into_make_service_with_connect_info::<SocketAddr>()).await.unwrap();
     });
@@ -91,6 +95,7 @@ pub async fn demarrer(surcharges: &[(&str, &str)]) -> Option<Contexte> {
         sms,
         google,
         db,
+        etat,
     })
 }
 

@@ -117,3 +117,71 @@ mod tests {
         assert_eq!(iso(&d), "2026-12-08T09:30:00.000Z");
     }
 }
+
+/// Ligne SQL (`to_jsonb(t)`) au format de Drizzle : clés de premier niveau en camelCase et
+/// instants en ISO UTC avec millisecondes (`Date.toISOString`). Les colonnes jsonb gardent
+/// leur contenu tel quel.
+pub fn ligne_json(v: serde_json::Value) -> serde_json::Value {
+    use serde_json::Value;
+    let Value::Object(objet) = v else { return v };
+    Value::Object(
+        objet
+            .into_iter()
+            .map(|(cle, valeur)| {
+                let valeur = match &valeur {
+                    Value::String(s) if s.len() > 19 && s.as_bytes()[10] == b'T' => {
+                        crate::validation::instant_iso(s)
+                            .map_or(valeur.clone(), |d| Value::String(iso(&d)))
+                    }
+                    _ => valeur,
+                };
+                (camel_case(&cle), valeur)
+            })
+            .collect(),
+    )
+}
+
+fn camel_case(cle: &str) -> String {
+    let mut sortie = String::with_capacity(cle.len());
+    let mut majuscule = false;
+    for c in cle.chars() {
+        if c == '_' {
+            majuscule = true;
+        } else if majuscule {
+            sortie.extend(c.to_uppercase());
+            majuscule = false;
+        } else {
+            sortie.push(c);
+        }
+    }
+    sortie
+}
+
+#[cfg(test)]
+mod tests_lignes {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn ligne_comme_drizzle() {
+        let v = ligne_json(json!({
+            "prix_total": 15000,
+            "debut": "2026-07-01T10:00:00+01:00",
+            "confirmee_le": "2026-07-01T10:00:00.123456+01:00",
+            "detail_prix": { "prix_jour_applique": 1 },
+            "motif_refus": "Le 2026-07-01T10:00 était complet",
+            "expire_le": null,
+        }));
+        assert_eq!(
+            v,
+            json!({
+                "prixTotal": 15000,
+                "debut": "2026-07-01T09:00:00.000Z",
+                "confirmeeLe": "2026-07-01T09:00:00.123Z",
+                "detailPrix": { "prix_jour_applique": 1 },
+                "motifRefus": "Le 2026-07-01T10:00 était complet",
+                "expireLe": null,
+            })
+        );
+    }
+}
