@@ -8,6 +8,8 @@ pub mod etat;
 pub mod fichiers;
 pub mod i18n;
 pub mod moi;
+pub mod recherche;
+pub mod regles;
 pub mod stockage;
 pub mod systeme;
 pub mod validation;
@@ -107,6 +109,7 @@ pub fn application(etat: Etat) -> Router {
         .merge(auth::routes())
         .merge(moi::routes())
         .merge(fichiers::routes())
+        .merge(recherche::routes())
         .fallback(|| async { ErreurApi::new(Code::Introuvable) })
         .with_state(etat);
 

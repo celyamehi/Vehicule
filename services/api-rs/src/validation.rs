@@ -5,12 +5,14 @@
 
 use axum::{
     body::Bytes,
-    extract::{FromRequest, Request},
+    extract::{FromRequest, FromRequestParts, Request},
+    http::request::Parts,
 };
-use chrono::NaiveDate;
+use chrono::{DateTime, NaiveDate, Utc};
 use regex::Regex;
 use serde_json::{Map, Value, json};
 use std::sync::LazyLock;
+use uuid::Uuid;
 
 use crate::erreurs::{Code, ErreurApi};
 
@@ -403,6 +405,183 @@ pub fn valider<T: Valider>(valeur: Value) -> Result<T, ErreurApi> {
     }
 }
 
+// ---- Paramètres d'URL (query string) --------------------------------------------------------
+
+impl Champs {
+    /// Texte d'un paramètre d'URL facultatif (un paramètre répété est refusé).
+    fn parametre(&mut self, champ: &str) -> Option<Option<String>> {
+        self.texte_facultatif(champ)
+    }
+
+    /// `z.coerce.number()` facultatif : convertit comme `Number()` de JavaScript.
+    pub fn nombre_optionnel(
+        &mut self,
+        champ: &str,
+        min: f64,
+        max: f64,
+        entier: bool,
+    ) -> Option<Option<f64>> {
+        let brut = match self.valeur(champ) {
+            None => return Some(None),
+            Some(Value::Number(n)) => n.as_f64(),
+            Some(Value::String(s)) => nombre_js(s),
+            Some(_) => None,
+        };
+        let Some(n) = brut else {
+            self.erreur(champ, "Invalid input: expected number, received NaN");
+            return None;
+        };
+        if entier && n.fract() != 0.0 {
+            self.erreur(champ, "Invalid input: expected int, received number");
+            None
+        } else if n < min {
+            self.erreur(champ, &format!("Too small: expected number to be >={min}"));
+            None
+        } else if n > max {
+            self.erreur(champ, &format!("Too big: expected number to be <={max}"));
+            None
+        } else {
+            Some(Some(n))
+        }
+    }
+
+    /// Booléen de requête : `true`, `false`, `1` ou `0`.
+    pub fn booleen_requete(&mut self, champ: &str) -> Option<bool> {
+        match self.valeur(champ) {
+            None => Some(false),
+            Some(Value::Bool(b)) => Some(*b),
+            Some(Value::String(s)) if ["true", "false", "1", "0"].contains(&s.as_str()) => {
+                Some(s == "true" || s == "1")
+            }
+            Some(_) => {
+                self.erreur(champ, "Invalid input");
+                None
+            }
+        }
+    }
+
+    /// Instant ISO 8601 avec fuseau (`z.iso.datetime({ offset: true })`).
+    pub fn instant(&mut self, champ: &str) -> Option<DateTime<Utc>> {
+        let v = self.texte_requis(champ)?;
+        self.controler(champ, v, instant_iso, "validation.date")
+    }
+
+    /// Identifiant UUID facultatif.
+    pub fn uuid_optionnel(&mut self, champ: &str) -> Option<Option<Uuid>> {
+        match self.parametre(champ)? {
+            None => Some(None),
+            Some(v) => self
+                .controler(champ, v, |v| Uuid::try_parse(v).ok(), "validation.identifiant")
+                .map(Some),
+        }
+    }
+
+    /// Liste de valeurs permises, en tableau ou en texte séparé par des virgules.
+    pub fn liste_choix(&mut self, champ: &str, permis: &[&str]) -> Option<Vec<String>> {
+        let valeurs: Vec<Value> = match self.valeur(champ) {
+            None => return Some(Vec::new()),
+            Some(Value::String(s)) => {
+                s.split(',').filter(|x| !x.is_empty()).map(|x| Value::String(x.into())).collect()
+            }
+            Some(Value::Array(l)) => l.clone(),
+            Some(_) => {
+                self.erreur(champ, "Invalid input");
+                return None;
+            }
+        };
+        let mut sortie = Vec::new();
+        let mut ok = true;
+        for (i, v) in valeurs.into_iter().enumerate() {
+            let chemin = format!("{champ}.{i}");
+            match v {
+                Value::String(s) => match self.verifier_choix(&chemin, s, permis) {
+                    Some(s) => sortie.push(s),
+                    None => ok = false,
+                },
+                _ => {
+                    self.erreur(&chemin, "Invalid input: expected string");
+                    ok = false;
+                }
+            }
+        }
+        ok.then_some(sortie)
+    }
+
+    /// Erreur de cohérence (`refine`) : seulement si tout le reste est valide, comme Zod.
+    pub fn verifier(&mut self, condition: bool, champ: &str, message: &str) {
+        if self.erreurs.is_empty() && !condition {
+            self.erreur(champ, message);
+        }
+    }
+}
+
+/// `Number(texte)` de JavaScript pour les nombres décimaux usuels (vide → 0, sinon NaN → None).
+pub fn nombre_js(s: &str) -> Option<f64> {
+    let t = s.trim();
+    if t.is_empty() {
+        return Some(0.0);
+    }
+    let permis = |c: char| c.is_ascii_digit() || matches!(c, '.' | '-' | '+' | 'e' | 'E');
+    if !t.chars().all(permis) {
+        return None;
+    }
+    t.parse::<f64>().ok().filter(|n| n.is_finite())
+}
+
+static INSTANT: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r"^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d)(?:\.(\d+))?)?(Z|[+-]\d{2}:\d{2})$",
+    )
+    .unwrap()
+});
+
+/// Instant ISO 8601 avec fuseau : « 2026-07-01T10:00:00+01:00 », « 2026-07-01T09:00Z »…
+pub fn instant_iso(v: &str) -> Option<DateTime<Utc>> {
+    let m = INSTANT.captures(v)?;
+    date_calendaire(&m[1])?;
+    let secondes = m.get(4).map_or("00", |s| s.as_str());
+    // Une date JavaScript garde les millisecondes.
+    let fraction: String = m.get(5).map_or(String::new(), |f| f.as_str().chars().take(3).collect());
+    let fraction = format!("{fraction:0<3}");
+    let fuseau = if &m[6] == "Z" { "+00:00" } else { &m[6] };
+    let texte = format!("{}T{}:{}:{secondes}.{fraction}{fuseau}", &m[1], &m[2], &m[3]);
+    DateTime::parse_from_rfc3339(&texte).ok().map(|d| d.to_utc())
+}
+
+/// Paramètres d'URL validés (`?a=1&b=2`). Un paramètre répété (`?x=1&x=2` ou `x[]=…`) devient
+/// une liste, comme avec Express.
+pub struct Parametres<T>(pub T);
+
+impl<T: Valider, S: Send + Sync> FromRequestParts<S> for Parametres<T> {
+    type Rejection = ErreurApi;
+
+    async fn from_request_parts(p: &mut Parts, _: &S) -> Result<Self, Self::Rejection> {
+        valider::<T>(parametres_url(p.uri.query().unwrap_or(""))).map(Parametres)
+    }
+}
+
+pub fn parametres_url(requete: &str) -> Value {
+    let mut objet = Map::new();
+    for (cle, valeur) in form_urlencoded::parse(requete.as_bytes()) {
+        let (cle, liste) = match cle.strip_suffix("[]") {
+            Some(c) => (c.to_string(), true),
+            None => (cle.into_owned(), false),
+        };
+        let valeur = Value::String(valeur.into_owned());
+        match objet.get_mut(&cle) {
+            Some(Value::Array(l)) => l.push(valeur),
+            Some(existant) => *existant = Value::Array(vec![existant.take(), valeur]),
+            None if liste => {
+                objet.insert(cle, Value::Array(vec![valeur]));
+            }
+            None => {
+                objet.insert(cle, valeur);
+            }
+        }
+    }
+    Value::Object(objet)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -456,5 +635,36 @@ mod tests {
         let ok = valider::<Essai>(json!({ "email": "A@b.dz", "code": "123456" })).ok().unwrap();
         assert_eq!((ok.email.as_str(), ok.code.as_str(), ok.appareil), ("a@b.dz", "123456", None));
         assert!(valider::<Essai>(json!([1])).is_err());
+    }
+
+    #[test]
+    fn instants_iso() {
+        let i = |v: &str| instant_iso(v).map(|d| d.to_rfc3339());
+        assert_eq!(i("2026-07-01T10:00:00+01:00").as_deref(), Some("2026-07-01T09:00:00+00:00"));
+        assert_eq!(i("2026-07-01T09:00Z").as_deref(), Some("2026-07-01T09:00:00+00:00"));
+        assert_eq!(
+            i("2026-07-01T09:00:00.1234Z").as_deref(),
+            Some("2026-07-01T09:00:00.123+00:00")
+        );
+        assert_eq!(i("2026-07-01T10:00:00"), None, "fuseau obligatoire");
+        assert_eq!(i("2026-02-30T10:00:00Z"), None);
+        assert_eq!(i("hier"), None);
+    }
+
+    #[test]
+    fn nombres_comme_javascript() {
+        assert_eq!(nombre_js(" 12 "), Some(12.0));
+        assert_eq!(nombre_js(""), Some(0.0));
+        assert_eq!(nombre_js("1e3"), Some(1000.0));
+        assert_eq!(nombre_js("douze"), None);
+        assert_eq!(nombre_js("inf"), None);
+    }
+
+    #[test]
+    fn parametres_repetes_en_liste() {
+        assert_eq!(
+            parametres_url("a=1&b=x%20y&o=gps&o=siegeBebe&l[]=z"),
+            json!({ "a": "1", "b": "x y", "o": ["gps", "siegeBebe"], "l": ["z"] })
+        );
     }
 }

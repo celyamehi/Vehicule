@@ -35,6 +35,8 @@ pub enum Code {
     NifExistant,
     MethodeIndisponible,
     TelephoneRequis,
+    TarifIntrouvable,
+    OptionIndisponible,
 }
 
 impl Code {
@@ -59,6 +61,8 @@ impl Code {
             Code::NifExistant => "NIF_EXISTANT",
             Code::MethodeIndisponible => "METHODE_INDISPONIBLE",
             Code::TelephoneRequis => "TELEPHONE_REQUIS",
+            Code::TarifIntrouvable => "TARIF_INTROUVABLE",
+            Code::OptionIndisponible => "OPTION_INDISPONIBLE",
         }
     }
 
