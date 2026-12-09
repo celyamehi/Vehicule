@@ -382,17 +382,3 @@ async fn back_office_administrateur() {
         assert!(!stats.corps[cle].is_null(), "{cle}");
     }
 }
-
-#[tokio::test]
-async fn socket_io_monte() {
-    let ctx = contexte!();
-    let r = ctx
-        .http
-        .get(format!("{}/socket.io/?EIO=4&transport=polling", ctx.url.trim_end_matches("/api/v1")))
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(r.status(), StatusCode::OK);
-    let texte = r.text().await.unwrap();
-    assert!(texte.starts_with('0') && texte.contains("\"sid\""), "{texte}");
-}

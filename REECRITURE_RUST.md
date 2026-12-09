@@ -18,8 +18,8 @@ de `packages/api`, est réécrite en Rust. Les trois interfaces (Next.js / React
 4. **Mêmes tests.** Les tests HTTP actuels de `packages/api/test` servent de **tests de contrat** :
    on les lance aussi contre le serveur Rust. Une partie est terminée seulement quand ses tests
    passent contre les deux serveurs.
-5. **Bascule partie par partie.** Tant que tout n'est pas porté, l'API NestJS reste celle qui est
-   en service. Le Rust avance à côté, dans `services/api-rs`.
+5. **Bascule partie par partie.** Tant que tout n'était pas porté, l'API NestJS restait celle qui
+   était en service. Depuis la partie 10, l'API Rust de `services/api-rs` est la seule API.
 
 ## Outils choisis
 
@@ -95,7 +95,7 @@ En tout, environ 120 routes et 7 500 lignes de TypeScript. Les règles métier p
 | 7. Documents et PDF   | Fait : états des lieux, signature du contrat (PDF figé + empreinte SHA-256), facture numérotée ; PDF bilingue français/arabe avec `typst` et les polices Noto embarquées (`polices/`)                                                                   |
 | 8. Avis et messagerie | Fait : avis (règle 6.3.9), modération, messagerie client ↔ agence ; temps réel Socket.IO (`socketioxide`, canaux `agence:{id}` et `utilisateur:{id}`)                                                                                                   |
 | 9. Back-office        | Fait : agences (validation, suspension, commission), réservations, documents d'identité, comptes, statistiques                                                                                                                                          |
-| 10. Bascule           | À faire                                                                                                                                                                                                                                                 |
+| 10. Bascule           | Fait : l'API Rust est l'API en service (`pnpm api`), `packages/api` (NestJS) et Redis sont retirés ; D49                                                                                                                                                |
 
 ## Compiler et lancer
 
@@ -108,7 +108,7 @@ cargo test                      # tests unitaires + tests de contrat (base DATAB
 PORT=4100 cargo run             # API Rust sur http://localhost:4100/api/v1 (lit le .env racine)
 ```
 
-Les tests de contrat (`tests/connexion.rs`) ont besoin d'une base PostgreSQL migrée
+Les tests de contrat (`tests/*.rs`) ont besoin d'une base PostgreSQL migrée
 (`pnpm --filter @lvb/db db:migrer -- --test`) ; sans base, ils sont sautés en local et échouent
 en CI. Après une modification des traductions de `@lvb/shared`, relancer
 `node services/api-rs/scripts/exporter-traductions.mjs` (la CI vérifie que le fichier est à jour).

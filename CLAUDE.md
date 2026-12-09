@@ -18,16 +18,16 @@ ambiguïté sont dans [`DECISIONS.md`](DECISIONS.md).
 
 ## Structure du monorepo (pnpm + Turborepo)
 
-| Dossier           | Rôle                                                                     |
-| ----------------- | ------------------------------------------------------------------------ |
-| `apps/web-client` | Site client Next.js (rendu serveur, SEO)                                 |
-| `apps/web-loueur` | Logiciel loueur Next.js (web + tablette)                                 |
-| `apps/admin`      | Back-office administrateur Next.js                                       |
-| `apps/mobile`     | Apps React Native / Expo — **Phase 2**, vide en Phase 1                  |
-| `packages/api`    | API NestJS, REST `/api/v1` + OpenAPI + Socket.IO, seule à écrire en base |
-| `packages/db`     | Schéma Drizzle, migrations SQL versionnées, seed                         |
-| `packages/shared` | Types, schémas Zod, règles métier pures, traductions (i18n)              |
-| `packages/ui`     | Composants React, session, client API partagés par les 3 sites (D32)     |
+| Dossier           | Rôle                                                                                     |
+| ----------------- | ---------------------------------------------------------------------------------------- |
+| `apps/web-client` | Site client Next.js (rendu serveur, SEO)                                                 |
+| `apps/web-loueur` | Logiciel loueur Next.js (web + tablette)                                                 |
+| `apps/admin`      | Back-office administrateur Next.js                                                       |
+| `apps/mobile`     | Apps React Native / Expo — **Phase 2**, vide en Phase 1                                  |
+| `services/api-rs` | API en Rust (axum + sqlx), REST `/api/v1` + Socket.IO, seule à écrire en base (D47, D49) |
+| `packages/db`     | Schéma Drizzle, migrations SQL versionnées, seed                                         |
+| `packages/shared` | Types, schémas Zod, règles métier pures, traductions (i18n)                              |
+| `packages/ui`     | Composants React, session, client API partagés par les 3 sites (D32)                     |
 
 Paquets internes nommés `@lvb/<nom>`, référencés en `workspace:*`.
 
@@ -64,10 +64,11 @@ Paquets internes nommés `@lvb/<nom>`, référencés en `workspace:*`.
 
 ```bash
 pnpm install          # dépendances
-pnpm infra:up         # PostgreSQL + PostGIS, Redis, stockage S3 (Docker)
+pnpm infra:up         # PostgreSQL + PostGIS, stockage S3 (Docker)
 pnpm build            # build de tous les paquets
 pnpm typecheck        # vérification des types
 pnpm lint             # ESLint
 pnpm turbo run test --concurrency=1  # tests (base partagée : en série)
+pnpm api              # API Rust (cargo run --release) ; pnpm api:test pour ses tests
 pnpm format           # Prettier
 ```

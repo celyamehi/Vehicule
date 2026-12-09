@@ -716,3 +716,82 @@ async fn demandes_non_confirmees_expirees() {
     let r = ctx.ecrire("/reservations", &client.jeton, corps).await;
     assert_eq!(r.statut, 201, "{}", r.corps);
 }
+
+/// Client Socket.IO minimal (Engine.IO 4, transport « polling ») pour les tests du temps réel.
+struct ClientSocketIo {
+    http: reqwest::Client,
+    url: String,
+}
+
+impl ClientSocketIo {
+    async fn connecter(ctx: &Contexte, jeton: &str) -> Self {
+        let base =
+            format!("{}/socket.io/?EIO=4&transport=polling", ctx.url.trim_end_matches("/api/v1"));
+        let ouverture = ctx.http.get(&base).send().await.unwrap().text().await.unwrap();
+        let session: Value = serde_json::from_str(ouverture.trim_start_matches('0')).unwrap();
+        let url = format!("{base}&sid={}", session["sid"].as_str().unwrap());
+        let c = ClientSocketIo { http: ctx.http.clone(), url };
+        c.envoyer(&format!("40{}", json!({ "jeton": jeton }))).await;
+        c
+    }
+
+    async fn envoyer(&self, paquet: &str) {
+        let r = self.http.post(&self.url).body(paquet.to_string()).send().await.unwrap();
+        assert!(r.status().is_success(), "{}", r.status());
+    }
+
+    /// Attend l'événement `nom` (au plus 10 s) et renvoie ses données.
+    async fn attendre(&self, nom: &str) -> Option<Value> {
+        let limite = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        while std::time::Instant::now() < limite {
+            let r = self.http.get(&self.url).send().await.unwrap();
+            if !r.status().is_success() {
+                return None; // session fermée par le serveur
+            }
+            for paquet in r.text().await.unwrap().split('\x1e') {
+                if paquet == "2" {
+                    self.envoyer("3").await; // ping → pong
+                } else if let Some(evenement) = paquet.strip_prefix("42") {
+                    let v: Value = serde_json::from_str(evenement).unwrap();
+                    if v[0] == nom {
+                        return Some(v[1].clone());
+                    }
+                } else if paquet.starts_with('1') {
+                    return None;
+                }
+            }
+        }
+        None
+    }
+}
+
+#[tokio::test]
+async fn reservation_en_ligne_visible_par_l_agence_en_moins_de_2_secondes() {
+    let ctx = contexte!();
+    let a = ctx.agence("validee").await;
+    let v = ctx.vehicule(&a, Some(5000), true).await;
+    let gerant = ctx.membre(&a, "gerant", json!([])).await;
+    let client = ctx.client_conforme().await;
+    let socket = ClientSocketIo::connecter(&ctx, &gerant.jeton).await;
+    let canaux = socket.attendre("connecte").await.expect("connexion acceptée");
+    assert!(canaux["canaux"].as_array().unwrap().contains(&json!(format!("agence:{}", a.id))));
+
+    let ecoute = tokio::spawn(async move {
+        let t0 = std::time::Instant::now();
+        socket.attendre("reservation.creee").await.map(|r| (r, t0.elapsed()))
+    });
+    let corps = avec(periode(jour(25, 10), jour(27, 10)), json!({ "vehiculeId": v }));
+    let r = ctx.ecrire("/reservations", &client.jeton, corps).await;
+    assert_eq!(r.statut, 201, "{}", r.corps);
+    let (evenement, delai) = ecoute.await.unwrap().expect("événement reçu");
+    assert_eq!(evenement["id"], r.corps["id"]);
+    assert!(delai < std::time::Duration::from_secs(2), "{delai:?}");
+}
+
+#[tokio::test]
+async fn temps_reel_refuse_un_jeton_invalide() {
+    let ctx = contexte!();
+    let socket = ClientSocketIo::connecter(&ctx, "faux").await;
+    let erreur = socket.attendre("erreur").await.expect("erreur reçue");
+    assert_eq!(erreur["code"], "NON_AUTHENTIFIE");
+}

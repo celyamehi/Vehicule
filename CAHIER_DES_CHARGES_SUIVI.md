@@ -167,9 +167,9 @@ automatisés · 10 migrations de base de données versionnées.
 | --------------- | ---------------------------------------------------------------------- |
 | Organisation    | Monorepo pnpm + Turborepo, TypeScript strict partout                   |
 | Sites           | Next.js 15 (site client en rendu serveur pour Google), Tailwind CSS 4  |
-| API             | NestJS 11, REST `/api/v1` documentée (OpenAPI), temps réel Socket.IO   |
+| API             | Rust (axum + sqlx), REST `/api/v1`, temps réel Socket.IO (D47, D49)    |
 | Base de données | PostgreSQL 16 + PostGIS, Drizzle ORM, migrations SQL versionnées       |
-| Tâches          | BullMQ + Redis (expiration des demandes)                               |
+| Tâches          | Tâche périodique de l'API toutes les 30 s (expiration des demandes)    |
 | Fichiers        | Stockage compatible S3 (SeaweedFS en développement)                    |
 | Documents       | PDF bilingues (pdfkit), Excel (exceljs)                                |
 | Tests           | Vitest : 92 règles métier, 30 tests de base de données, 36 tests d'API |
