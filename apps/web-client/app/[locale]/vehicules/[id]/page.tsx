@@ -42,11 +42,11 @@ export default async function Fiche({ params, searchParams }: Props) {
     .map(([o]) => o);
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
-      <div className="flex min-w-0 flex-col gap-5">
-        <div className="flex snap-x snap-mandatory gap-2 overflow-x-auto rounded-xl">
+    <div className="grid gap-8 lg:grid-cols-[1fr_380px] lg:gap-10">
+      <div className="flex min-w-0 flex-col gap-7">
+        <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto rounded-[1.75rem]">
           {v.photos.length === 0 && (
-            <div className="flex aspect-[16/10] w-full items-center justify-center rounded-[1.5rem] bg-gradient-to-br from-marque-50 to-lavande-50 text-marque-500/60">
+            <div className="flex aspect-[16/10] w-full items-center justify-center rounded-[1.75rem] bg-gradient-to-br from-champ to-fond text-attenue/40">
               <CarFront className="size-24" strokeWidth={1.1} aria-hidden />
             </div>
           )}
@@ -61,14 +61,16 @@ export default async function Fiche({ params, searchParams }: Props) {
           ))}
         </div>
         <div>
-          <h1 className="text-2xl font-bold">
+          <h1 className="text-[28px] font-semibold leading-tight tracking-tight sm:text-[34px]">
             {v.marque} {v.modele}{" "}
-            <span className="text-lg font-normal text-attenue">{v.annee}</span>
+            <span className="text-xl font-normal text-attenue">{v.annee}</span>
           </h1>
-          <p className="text-attenue">{t(`categories.${v.categorie}`)}</p>
+          <p className="mt-1 text-[17px] text-attenue">{t(`categories.${v.categorie}`)}</p>
         </div>
         <section>
-          <h2 className="mb-2 font-semibold">{t("client.fiche.caracteristiques")}</h2>
+          <h2 className="mb-3 text-[17px] font-semibold tracking-tight">
+            {t("client.fiche.caracteristiques")}
+          </h2>
           <ul className="flex flex-wrap gap-2 text-sm">
             {[
               t(`boites.${v.boite}`),
@@ -86,8 +88,10 @@ export default async function Fiche({ params, searchParams }: Props) {
           </ul>
         </section>
         <section>
-          <h2 className="mb-2 font-semibold">{t("client.fiche.conditions")}</h2>
-          <ul className="list-inside list-disc text-sm">
+          <h2 className="mb-3 text-[17px] font-semibold tracking-tight">
+            {t("client.fiche.conditions")}
+          </h2>
+          <ul className="flex flex-col divide-y divide-trait rounded-[var(--radius-carte)] bg-surface px-5 text-sm shadow-[var(--shadow-douce)] [&>li]:py-3">
             <li>{t("client.fiche.ageMinimum", { age: v.conditions.ageMinimum })}</li>
             <li>
               {t("client.fiche.permisMinimum", { annees: v.conditions.ancienneteMinPermisAnnees })}
@@ -104,8 +108,10 @@ export default async function Fiche({ params, searchParams }: Props) {
             <li>{t("client.fiche.paiementSurPlace")}</li>
           </ul>
         </section>
-        <section className="rounded-[var(--radius-carte)] bg-surface shadow-[var(--shadow-douce)] p-4 text-sm">
-          <h2 className="mb-2 font-semibold">{t("client.fiche.agence")}</h2>
+        <section className="rounded-[var(--radius-carte)] bg-surface p-5 text-sm shadow-[var(--shadow-douce)] sm:p-6">
+          <h2 className="mb-3 text-[17px] font-semibold tracking-tight">
+            {t("client.fiche.agence")}
+          </h2>
           <div className="flex flex-wrap items-center gap-2">
             <p className="font-medium">{v.agence.raisonSociale}</p>
             {v.agence.noteMoyenne !== null && (
@@ -127,7 +133,7 @@ export default async function Fiche({ params, searchParams }: Props) {
           </p>
           {v.pointRetrait.lat !== null && (
             <a
-              className="text-marque-700 underline"
+              className="font-medium text-marque-700 hover:underline"
               target="_blank"
               rel="noreferrer"
               href={`https://www.openstreetmap.org/?mlat=${v.pointRetrait.lat}&mlon=${v.pointRetrait.lon}#map=16/${v.pointRetrait.lat}/${v.pointRetrait.lon}`}

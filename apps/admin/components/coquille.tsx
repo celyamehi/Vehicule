@@ -42,7 +42,11 @@ export function Coquille({ children }: { children: ReactNode }) {
   if (!pret) return <Chargement />;
   if (!profil)
     return (
-      <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center p-4">
+      <main className="relative mx-auto flex min-h-dvh max-w-sm flex-col justify-center p-4">
+        <div
+          className="pointer-events-none absolute -top-40 start-1/2 -z-10 h-80 w-[36rem] -translate-x-1/2 rounded-full bg-marque-200/40 blur-3xl rtl:translate-x-1/2"
+          aria-hidden
+        />
         <Carte>
           <ConnexionOtp />
         </Carte>
@@ -59,10 +63,10 @@ export function Coquille({ children }: { children: ReactNode }) {
     );
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="verre sticky top-0 z-30 border-b border-black/5">
+      <header className="verre sticky top-0 z-30 border-b border-separateur">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3">
           <span className="me-auto flex items-center gap-2.5 font-semibold lg:me-0">
-            <span className="flex size-9 items-center justify-center rounded-[0.9rem] bg-lavande-100 text-lavande-800">
+            <span className="flex size-9 items-center justify-center rounded-[0.9rem] bg-marque-600 text-white shadow-[var(--shadow-accent)]">
               <ShieldCheck className="size-5" strokeWidth={1.9} />
             </span>
             {t("commun.nomPlateforme")}
@@ -76,7 +80,7 @@ export function Coquille({ children }: { children: ReactNode }) {
                   "flex items-center gap-2 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-medium transition",
                   chemin.startsWith(href)
                     ? "bg-marque-600 text-white"
-                    : "text-encre/75 hover:bg-black/[0.04]",
+                    : "text-encre/75 hover:bg-voile",
                 )}
               >
                 <Icone className="size-4" strokeWidth={1.9} />
@@ -87,7 +91,7 @@ export function Coquille({ children }: { children: ReactNode }) {
           <SelecteurLangue onChanger={(l) => routeur.replace(chemin, { locale: l })} />
           <button
             type="button"
-            className="rounded-full bg-champ p-2 text-attenue hover:text-encre"
+            className="rounded-full bg-champ p-2 text-attenue transition hover:bg-champ-survol hover:text-encre"
             aria-label={t("commun.deconnexion")}
             onClick={() => void deconnecter()}
           >

@@ -22,7 +22,14 @@ export async function generateMetadata({
   return { title: t("commun.nomPlateforme"), robots: { index: false } };
 }
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0b63ce" };
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f5f5f7" },
+    { media: "(prefers-color-scheme: dark)", color: "#000000" },
+  ],
+};
 
 export default async function Layout({
   children,

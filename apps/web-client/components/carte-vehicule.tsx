@@ -32,7 +32,7 @@ export async function CarteVehicule({
       href={`/vehicules/${v.id}?${requete}`}
       className="group flex flex-col overflow-hidden rounded-[var(--radius-carte)] bg-surface shadow-[var(--shadow-douce)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[var(--shadow-relief)] sm:flex-row"
     >
-      <div className="relative aspect-[16/10] w-full shrink-0 overflow-hidden bg-gradient-to-br from-marque-50 to-lavande-50 sm:aspect-auto sm:w-64">
+      <div className="relative aspect-[16/10] w-full shrink-0 overflow-hidden bg-gradient-to-br from-champ to-fond sm:aspect-auto sm:w-64">
         {v.photo ? (
           <img
             src={v.photo}
@@ -42,15 +42,15 @@ export async function CarteVehicule({
             decoding="async"
           />
         ) : (
-          <div className="flex size-full items-center justify-center text-marque-300">
-            <CarFront className="size-14" strokeWidth={1.3} />
+          <div className="flex size-full items-center justify-center text-attenue/40">
+            <CarFront className="size-14" strokeWidth={1.2} />
           </div>
         )}
         <span className="verre absolute start-3 top-3 rounded-full px-2.5 py-1 text-xs font-medium">
           {t(`categories.${v.categorie}`)}
         </span>
       </div>
-      <div className="flex flex-1 flex-col gap-3 p-5">
+      <div className="flex flex-1 flex-col gap-3 p-5 sm:p-6">
         <div>
           <h2 className="text-lg font-semibold tracking-tight">
             {v.marque} {v.modele}{" "}
@@ -94,7 +94,7 @@ export async function CarteVehicule({
               {formaterMontant(v.prix.parJour, langue)} {t("client.recherche.parJour")}
             </div>
           </div>
-          <span className="inline-flex h-10 items-center rounded-full bg-marque-600 px-4 text-sm font-medium text-white transition group-hover:bg-marque-700">
+          <span className="inline-flex h-10 items-center rounded-full bg-marque-600 px-4 text-sm font-medium text-white transition group-hover:brightness-110">
             {t("client.recherche.voir")}
           </span>
         </div>

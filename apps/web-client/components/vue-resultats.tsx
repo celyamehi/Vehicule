@@ -1,6 +1,6 @@
 "use client";
 
-import { Bouton } from "@lvb/ui";
+import { cx } from "@lvb/ui";
 import { useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
 import { useState, type ReactNode } from "react";
@@ -29,16 +29,23 @@ export function VueResultats({
   const [vue, setVue] = useState<"liste" | "carte">("liste");
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex gap-1 self-end">
+      {/* Contrôle segmenté façon iOS. */}
+      <div className="inline-flex gap-0.5 self-end rounded-full bg-champ p-1">
         {(["liste", "carte"] as const).map((v) => (
-          <Bouton
+          <button
             key={v}
-            taille="petite"
-            variante={vue === v ? "principal" : "secondaire"}
+            type="button"
+            aria-pressed={vue === v}
             onClick={() => setVue(v)}
+            className={cx(
+              "h-8 rounded-full px-4 text-[13px] font-medium transition",
+              vue === v
+                ? "bg-surface text-encre shadow-[0_1px_3px_rgb(0_0_0/0.12)]"
+                : "text-attenue hover:text-encre",
+            )}
           >
             {t(`client.recherche.${v}`)}
-          </Bouton>
+          </button>
         ))}
       </div>
       {vue === "liste" ? children : <Carte points={points} requete={requete} />}

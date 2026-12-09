@@ -41,7 +41,9 @@ export default function Reservations() {
   });
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-xl font-semibold">{t("admin.nav.reservations")}</h1>
+      <h1 className="text-[28px] font-semibold leading-tight tracking-tight">
+        {t("admin.nav.reservations")}
+      </h1>
       <div className="flex flex-wrap gap-2">
         <Saisie
           className="max-w-xs"

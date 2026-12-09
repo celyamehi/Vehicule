@@ -30,7 +30,9 @@ export default function Agences() {
   });
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-xl font-semibold">{t("admin.nav.agences")}</h1>
+      <h1 className="text-[28px] font-semibold leading-tight tracking-tight">
+        {t("admin.nav.agences")}
+      </h1>
       <div className="flex flex-wrap gap-2">
         <Bouton
           taille="petite"

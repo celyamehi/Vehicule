@@ -1,5 +1,8 @@
 /*
- * Système de design partagé (Tailwind v4) — tons pastel, formes douces, esprit « Apple ».
+ * Système de design partagé (Tailwind v4) — sobre, esprit « Apple ».
+ * Une seule couleur d'accent (bleu système), neutres doux, surfaces translucides,
+ * teintes sémantiques discrètes (succès, attente, alerte, erreur) et mode sombre
+ * automatique (prefers-color-scheme) : les jetons basculent, les classes restent.
  * Chaque app : @import "tailwindcss"; @import "@lvb/ui/styles.css";
  */
 @import "@fontsource-variable/inter/index.css";
@@ -7,71 +10,161 @@
 @import "@fontsource/noto-naskh-arabic/arabic-700.css";
 
 @theme {
-  /* Couleur principale : bleu pervenche */
-  --color-marque-50: #f2f4ff;
-  --color-marque-100: #e4e8ff;
-  --color-marque-200: #cbd3ff;
-  --color-marque-300: #a9b5ff;
-  --color-marque-500: #6b7cf6;
-  --color-marque-600: #4c5de4;
-  --color-marque-700: #3a49c4;
-  --color-marque-900: #1f2766;
+  /* Accent unique : bleu système */
+  --color-marque-50: #f0f6ff;
+  --color-marque-100: #e3efff;
+  --color-marque-200: #c6ddff;
+  --color-marque-300: #99c3ff;
+  --color-marque-500: #2a8cff;
+  --color-marque-600: #0071e3;
+  --color-marque-700: #0066cc;
+  --color-marque-900: #00326e;
 
-  /* Pastels (fond / texte lisible) */
-  --color-menthe-50: #eefaf3;
-  --color-menthe-100: #dcf4e6;
-  --color-menthe-300: #9fdcb8;
-  --color-menthe-800: #1e6b44;
-  --color-peche-50: #fff5ee;
-  --color-peche-100: #ffe8d8;
-  --color-peche-800: #8a4718;
-  --color-lavande-50: #f5f2ff;
-  --color-lavande-100: #ebe5ff;
-  --color-lavande-300: #c3b5fb;
-  --color-lavande-800: #4d3a9c;
-  --color-ciel-50: #eff7fe;
-  --color-ciel-100: #ddeefd;
-  --color-ciel-800: #1d5a8c;
-  --color-rose-50: #fff1f4;
-  --color-rose-100: #fde2e9;
-  --color-rose-300: #f6a9bc;
-  --color-rose-800: #9b2c47;
-  --color-citron-50: #fffbea;
-  --color-citron-100: #fff3c4;
-  --color-citron-800: #7a5800;
+  /* Teintes sémantiques (fond / texte lisible) */
+  --color-menthe-50: #effaf2;
+  --color-menthe-100: #dcf3e2;
+  --color-menthe-300: #9ad9ab;
+  --color-menthe-800: #1c7a38;
+  --color-peche-50: #fff6ec;
+  --color-peche-100: #ffead3;
+  --color-peche-800: #a14c00;
+  /* « Lavande » : graphite neutre (avatars, éléments inactifs), pas un second accent. */
+  --color-lavande-50: #f3f4f6;
+  --color-lavande-100: #e9ebef;
+  --color-lavande-300: #b9bec8;
+  --color-lavande-800: #4a5060;
+  --color-ciel-50: #eef6ff;
+  --color-ciel-100: #ddedff;
+  --color-ciel-800: #0b5cad;
+  --color-rose-50: #fff1f2;
+  --color-rose-100: #ffe1e4;
+  --color-rose-300: #ffa8b3;
+  --color-rose-800: #b4232f;
+  --color-citron-50: #fffaeb;
+  --color-citron-100: #fff1c2;
+  --color-citron-800: #8a6100;
 
-  --color-danger-600: #e5484d;
-  --color-danger-700: #c9262c;
+  --color-danger-600: #ff3b30;
+  --color-danger-700: #d70015;
 
   /* Neutres */
   --color-encre: #1d1d1f;
   --color-attenue: #6e6e73;
-  --color-trait: #e5e5ea;
+  --color-trait: #e3e3e8;
   --color-fond: #f5f5f7;
-  --color-champ: #f2f2f7;
+  --color-champ: #efeff4;
+  --color-champ-survol: #e6e6ec;
   --color-surface: #ffffff;
+  /* Filet des barres translucides et voile de survol (transparents). */
+  --color-separateur: rgb(0 0 0 / 0.08);
+  --color-voile: rgb(0 0 0 / 0.045);
 
   --font-sans:
-    "Inter Variable", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto,
-    sans-serif;
-  --font-arabe: "Noto Naskh Arabic", "Inter Variable", system-ui, sans-serif;
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue",
+    "Inter Variable", "Segoe UI", Roboto, sans-serif;
+  --font-arabe:
+    "SF Arabic", "Noto Naskh Arabic", -apple-system, BlinkMacSystemFont, "Inter Variable",
+    system-ui, sans-serif;
 
   --radius-carte: 1.5rem;
-  --shadow-douce: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 28px rgb(31 39 102 / 0.07);
-  --shadow-relief: 0 2px 6px rgb(0 0 0 / 0.05), 0 18px 48px rgb(31 39 102 / 0.12);
+  --radius-champ: 0.875rem;
+  --shadow-douce:
+    0 1px 1px rgb(0 0 0 / 0.02), 0 2px 6px rgb(0 0 0 / 0.03), 0 12px 32px rgb(0 0 0 / 0.05);
+  --shadow-relief: 0 4px 12px rgb(0 0 0 / 0.05), 0 24px 60px rgb(0 0 0 / 0.1);
+  --shadow-accent: 0 6px 16px -6px rgb(0 113 227 / 0.55);
+
+  /* Transitions discrètes, courbe « Apple ». */
+  --ease-apple: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --default-transition-duration: 200ms;
+  --default-transition-timing-function: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --animate-fondu: fondu 0.2s var(--ease-apple);
+  --animate-feuille: feuille 0.32s cubic-bezier(0.32, 0.72, 0, 1);
+
+  @keyframes fondu {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes feuille {
+    from {
+      opacity: 0;
+      transform: translateY(16px) scale(0.98);
+    }
+  }
+}
+
+:root {
+  color-scheme: light;
+}
+
+/* Mode sombre : mêmes classes, jetons inversés (fonds noirs, surfaces graphite). */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+
+    --color-marque-50: #0b1a2d;
+    --color-marque-100: #0f2742;
+    --color-marque-200: #15365c;
+    --color-marque-300: #23548c;
+    --color-marque-500: #3d9bff;
+    --color-marque-600: #0a84ff;
+    --color-marque-700: #5eb0ff;
+    --color-marque-900: #d6e9ff;
+
+    --color-menthe-50: #0f2116;
+    --color-menthe-100: #14301e;
+    --color-menthe-300: #23703c;
+    --color-menthe-800: #6fdc8c;
+    --color-peche-50: #2a1a0b;
+    --color-peche-100: #3a2410;
+    --color-peche-800: #ffb35c;
+    --color-lavande-50: #1f2024;
+    --color-lavande-100: #2a2c31;
+    --color-lavande-300: #5a5f6b;
+    --color-lavande-800: #c5c9d2;
+    --color-ciel-50: #0c1a2b;
+    --color-ciel-100: #11263f;
+    --color-ciel-800: #7cbcff;
+    --color-rose-50: #2b1214;
+    --color-rose-100: #3d181c;
+    --color-rose-300: #8a2f38;
+    --color-rose-800: #ff8a93;
+    --color-citron-50: #282108;
+    --color-citron-100: #382d0b;
+    --color-citron-800: #ffd55c;
+
+    --color-danger-600: #ff453a;
+    --color-danger-700: #ff6961;
+
+    --color-encre: #f5f5f7;
+    --color-attenue: #98989f;
+    --color-trait: #38383a;
+    --color-fond: #000000;
+    --color-champ: #2c2c2e;
+    --color-champ-survol: #3a3a3c;
+    --color-surface: #1c1c1e;
+    --color-separateur: rgb(255 255 255 / 0.1);
+    --color-voile: rgb(255 255 255 / 0.07);
+
+    --shadow-douce: 0 0 0 1px rgb(255 255 255 / 0.06), 0 12px 32px rgb(0 0 0 / 0.5);
+    --shadow-relief: 0 0 0 1px rgb(255 255 255 / 0.08), 0 24px 64px rgb(0 0 0 / 0.6);
+    --shadow-accent: 0 6px 18px -6px rgb(10 132 255 / 0.6);
+  }
 }
 
 html {
   -webkit-text-size-adjust: 100%;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
 }
 body {
   background: var(--color-fond);
   color: var(--color-encre);
   font-family: var(--font-sans);
-  font-feature-settings: "cv11", "ss01";
-  letter-spacing: -0.006em;
+  font-size: 15px;
+  line-height: 1.47;
+  letter-spacing: -0.011em;
 }
 html[lang="ar"] body {
   font-family: var(--font-arabe);
@@ -80,7 +173,7 @@ html[lang="ar"] body {
 h1,
 h2,
 h3 {
-  letter-spacing: -0.02em;
+  letter-spacing: -0.022em;
 }
 html[lang="ar"] h1,
 html[lang="ar"] h2,
@@ -92,14 +185,22 @@ html[lang="ar"] h3 {
   direction: ltr;
   unicode-bidi: isolate;
 }
-/* Fond « verre dépoli » des barres de navigation. */
+/* Fond « verre dépoli » des barres de navigation et surfaces flottantes. */
 .verre {
   background: rgb(255 255 255 / 0.72);
   backdrop-filter: saturate(180%) blur(20px);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
 }
+@media (prefers-color-scheme: dark) {
+  .verre {
+    background: rgb(22 22 24 / 0.72);
+  }
+}
 ::selection {
-  background: var(--color-marque-200);
+  background: color-mix(in srgb, var(--color-marque-500) 28%, transparent);
+}
+:focus-visible {
+  outline-color: var(--color-marque-500);
 }
 @media (prefers-reduced-motion: reduce) {
   *,

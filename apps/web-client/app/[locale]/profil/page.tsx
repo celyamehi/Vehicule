@@ -74,7 +74,9 @@ function Profil() {
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
       <div className="flex items-center gap-2">
-        <h1 className="text-xl font-bold">{t("client.profil.titre")}</h1>
+        <h1 className="text-[28px] font-semibold leading-tight tracking-tight">
+          {t("client.profil.titre")}
+        </h1>
         {verifie && <Pastille statut="verifie">{t("client.profil.verifie")}</Pastille>}
       </div>
       {message && <Message ton={message.ton}>{message.texte}</Message>}

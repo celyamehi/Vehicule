@@ -4,6 +4,7 @@ export const CODES_PG = {
   violationUnicite: "23505",
   violationCleEtrangere: "23503",
   violationCheck: "23514",
+  blocageMutuel: "40P01",
 } as const;
 
 type ErreurPg = { code?: string; constraint_name?: string; constraint?: string };
@@ -34,4 +35,14 @@ export function infosErreurPg(erreur: unknown): { code: string; contrainte?: str
   if (!e?.code) return undefined;
   const contrainte = e.constraint_name ?? e.constraint;
   return contrainte ? { code: e.code, contrainte } : { code: e.code };
+}
+
+/**
+ * Vrai si PostgreSQL a annulé la requête pour sortir d'un blocage mutuel (deadlock).
+ * Deux insertions simultanées sur le même créneau peuvent s'attendre l'une l'autre dans la
+ * contrainte d'exclusion : PostgreSQL en annule alors une avec 40P01 au lieu de 23P01.
+ * L'autre passe : la double réservation reste impossible.
+ */
+export function estBlocageMutuel(erreur: unknown): boolean {
+  return versErreurPg(erreur)?.code === CODES_PG.blocageMutuel;
 }

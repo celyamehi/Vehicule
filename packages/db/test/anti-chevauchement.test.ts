@@ -4,7 +4,7 @@
  */
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { estViolationChevauchement, infosErreurPg } from "../src/erreurs.js";
+import { estBlocageMutuel, estViolationChevauchement, infosErreurPg } from "../src/erreurs.js";
 import { reservations } from "../src/schema.js";
 import { baseDeTest, creerJeuDeDonnees, valeursReservation } from "./outils.js";
 
@@ -80,7 +80,10 @@ describe("anti-double réservation (contrainte pas_de_chevauchement)", () => {
     ]);
     expect(resultats.filter((r) => r.status === "fulfilled")).toHaveLength(1);
     const refus = resultats.find((r) => r.status === "rejected") as PromiseRejectedResult;
-    expect(estViolationChevauchement(refus.reason)).toBe(true);
+    expect(
+      estViolationChevauchement(refus.reason) || estBlocageMutuel(refus.reason),
+      `refus inattendu : ${infosErreurPg(refus.reason)?.code}`,
+    ).toBe(true);
   });
 
   it("vingt tentatives concurrentes sur des périodes qui se chevauchent : une seule passe", async () => {
@@ -93,7 +96,12 @@ describe("anti-double réservation (contrainte pas_de_chevauchement)", () => {
     const resultats = await Promise.allSettled(tentatives);
     expect(resultats.filter((r) => r.status === "fulfilled")).toHaveLength(1);
     for (const r of resultats) {
-      if (r.status === "rejected") expect(estViolationChevauchement(r.reason)).toBe(true);
+      // Refus par la contrainte, ou blocage mutuel entre deux insertions simultanées (40P01).
+      if (r.status === "rejected")
+        expect(
+          estViolationChevauchement(r.reason) || estBlocageMutuel(r.reason),
+          `refus inattendu : ${infosErreurPg(r.reason)?.code}`,
+        ).toBe(true);
     }
     const enBase = await db
       .select({ n: sql<number>`count(*)::int` })

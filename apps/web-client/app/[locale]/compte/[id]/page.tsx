@@ -103,7 +103,7 @@ function Fiche({ id }: { id: string }) {
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="ltr text-xl font-bold">{r.code}</h1>
+        <h1 className="ltr text-[28px] font-semibold leading-tight tracking-tight">{r.code}</h1>
         <Pastille statut={r.statut}>{t(`statutsReservation.${r.statut}`)}</Pastille>
       </div>
       {message && <Message ton={message.ton}>{message.texte}</Message>}

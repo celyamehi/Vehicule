@@ -213,7 +213,7 @@ function BoiteDeReception() {
               <div className="ms-auto flex items-center gap-2">
                 <a
                   href={`tel:${conv.telephone}`}
-                  className="rounded-full bg-champ p-2 text-encre hover:bg-[#ececf1]"
+                  className="rounded-full bg-champ p-2 text-encre hover:bg-champ-survol"
                   aria-label={t("commun.appeler")}
                 >
                   <Phone className="size-4" />

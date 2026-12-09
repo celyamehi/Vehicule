@@ -43,7 +43,7 @@ export function CarteLeaflet({ points, requete }: { points: PointCarte[]; requet
             position={[p.lat, p.lon]}
             icon={L.divIcon({
               className: "",
-              html: `<span style="background:#0b63ce;color:#fff;padding:2px 6px;border-radius:9999px;font:600 12px system-ui;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.3)">${formaterMontant(p.prix, langue)}</span>`,
+              html: `<span style="background:#0071e3;color:#fff;padding:2px 6px;border-radius:9999px;font:600 12px system-ui;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.3)">${formaterMontant(p.prix, langue)}</span>`,
             })}
           >
             <Popup>

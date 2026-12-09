@@ -80,3 +80,75 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: "Tests (en série, une seule base de test partagée)"
         run: pnpm turbo run test --concurrency=1
+
+  api-rust:
+    name: API Rust (PostgreSQL + S3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: lvb
+          POSTGRES_PASSWORD: lvb_dev
+          POSTGRES_DB: lvb_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U lvb"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    defaults:
+      run:
+        working-directory: services/api-rs
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp ../../.env.example ../../.env
+
+      # Stockage S3 de dev (SeaweedFS), comme en local : les tests de contrat
+      # téléversent et relisent de vrais fichiers par URL signée.
+      - name: Démarrer le stockage S3 (SeaweedFS)
+        working-directory: .
+        run: |
+          docker run -d --name s3 -p 9000:8333             -v "$GITHUB_WORKSPACE/infra/seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro"             chrislusf/seaweedfs:latest             server -dir=/data -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json -volume.max=0
+          for i in $(seq 1 60); do
+            curl -s -o /dev/null http://localhost:9000 && exit 0
+            sleep 2
+          done
+          docker logs s3
+          exit 1
+
+      # Schéma de la base : les migrations SQL de packages/db.
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm turbo run build --filter=@lvb/db
+      - name: Migrations sur la base de test
+        working-directory: packages/db
+        run: pnpm exec tsx scripts/migrer.ts --test
+      - name: Traductions à jour (exportées depuis @lvb/shared)
+        run: |
+          node scripts/exporter-traductions.mjs
+          git diff --exit-code traductions.json
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: services/api-rs
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      # La variable CI fait échouer les tests de contrat si la base est injoignable.
+      # Les échecs sont repris en annotations (lisibles sans accès aux journaux).
+      - run: |
+          set -o pipefail
+          cargo test 2>&1 | tee sortie-tests.txt || {
+            grep -A12 "panicked at" sortie-tests.txt | head -c 3500 | sed ':a;N;$!ba;s/\n/%0A/g;s/^/::error title=cargo test::/'
+            echo
+            exit 1
+          }

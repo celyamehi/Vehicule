@@ -19,7 +19,7 @@ export function SelecteurLangue({ onChanger }: { onChanger: (langue: Langue) => 
         aria-label={t("commun.langue")}
         value={actuelle}
         onChange={(e) => onChanger(e.target.value as Langue)}
-        className="h-9 cursor-pointer appearance-none rounded-full bg-champ ps-8 pe-3 text-sm font-medium text-encre outline-none transition hover:bg-[#ececf1] focus:ring-4 focus:ring-marque-100"
+        className="h-9 cursor-pointer appearance-none rounded-full bg-champ ps-8 pe-3 text-sm font-medium text-encre outline-none transition hover:bg-champ-survol focus:ring-4 focus:ring-marque-500/20"
       >
         {LANGUES.map((l) => (
           <option key={l} value={l}>

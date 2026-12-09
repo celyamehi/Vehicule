@@ -76,7 +76,9 @@ export default function DetailAgence({ params }: { params: Promise<{ id: string 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="text-xl font-semibold">{a.raisonSociale}</h1>
+        <h1 className="text-[28px] font-semibold leading-tight tracking-tight">
+          {a.raisonSociale}
+        </h1>
         <Pastille statut={a.statut}>{t(`statutsAgence.${a.statut}`)}</Pastille>
       </div>
       {message && <Message ton={message.ton}>{message.texte}</Message>}

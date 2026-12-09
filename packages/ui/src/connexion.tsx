@@ -167,7 +167,7 @@ export function ConnexionOtp({
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-xl font-semibold">{t("ui.connexionTitre")}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t("ui.connexionTitre")}</h1>
         <p className="text-sm text-attenue">{t("ui.connexionSousTitre")}</p>
       </div>
       {erreur && <Message ton="erreur">{erreur}</Message>}
@@ -212,7 +212,7 @@ export function ConnexionOtp({
           {methodes.sms && (
             <button
               type="button"
-              className="text-sm text-marque-700 underline"
+              className="text-sm font-medium text-marque-700 hover:underline"
               onClick={() => changerMode(parEmail ? "telephone" : "email")}
             >
               {t(parEmail ? "ui.parTelephone" : "ui.parEmail")}
@@ -246,14 +246,14 @@ export function ConnexionOtp({
           <div className="flex justify-between text-sm">
             <button
               type="button"
-              className="text-marque-700 underline"
+              className="font-medium text-marque-700 hover:underline"
               onClick={() => setEtape("saisie")}
             >
               {t(parEmail ? "ui.changerEmail" : "ui.changerNumero")}
             </button>
             <button
               type="button"
-              className="text-marque-700 underline"
+              className="font-medium text-marque-700 hover:underline"
               onClick={() => void envoyer()}
             >
               {t("ui.renvoyer")}

@@ -264,7 +264,7 @@ export default function NouvelleReservation() {
                             "flex w-full items-center gap-3 rounded-2xl p-3 text-start transition disabled:cursor-not-allowed disabled:opacity-60",
                             choisi
                               ? "bg-marque-50 ring-2 ring-marque-500"
-                              : "bg-champ hover:bg-[#ececf1]",
+                              : "bg-champ hover:bg-champ-survol",
                           )}
                         >
                           <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-lavande-100 text-sm font-semibold uppercase text-lavande-800">

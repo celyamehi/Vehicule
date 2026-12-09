@@ -313,8 +313,8 @@ export default function PageEntretien() {
                     className={cx(
                       "flex flex-col items-center gap-1.5 rounded-2xl px-2 py-3 text-xs font-medium transition",
                       f.type === ty
-                        ? "bg-marque-600 text-white shadow-[0_6px_16px_-8px_rgb(76_93_228/0.9)]"
-                        : "bg-champ text-encre hover:bg-[#ececf1]",
+                        ? "bg-marque-600 text-white shadow-[var(--shadow-accent)]"
+                        : "bg-champ text-encre hover:bg-champ-survol",
                     )}
                   >
                     <Icone className="size-5" strokeWidth={1.9} />
