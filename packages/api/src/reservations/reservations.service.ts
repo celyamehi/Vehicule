@@ -6,6 +6,7 @@ import {
   entreprises,
   documentsIdentite,
   etatsDesLieux,
+  estBlocageMutuel,
   estViolationChevauchement,
   infosErreurPg,
   pointsRetrait,
@@ -243,6 +244,13 @@ export class ReservationsService {
         return r!;
       } catch (e) {
         if (estViolationChevauchement(e)) throw new ErreurApi("VEHICULE_INDISPONIBLE");
+        // Blocage mutuel avec une réservation simultanée : hors transaction, on réessaie (le
+        // nouvel essai voit l'autre réservation et reçoit 23P01) ; dans une transaction, déjà
+        // annulée, le créneau est pris.
+        if (estBlocageMutuel(e)) {
+          if (!tx) continue;
+          throw new ErreurApi("VEHICULE_INDISPONIBLE");
+        }
         // Collision de code (rarissime) : on réessaie avec un autre code.
         if (infosErreurPg(e)?.contrainte === "reservations_code_uq") continue;
         throw e;
@@ -857,7 +865,8 @@ export class ReservationsService {
       });
       return maj!;
     } catch (e) {
-      if (estViolationChevauchement(e)) throw new ErreurApi("VEHICULE_INDISPONIBLE");
+      if (estViolationChevauchement(e) || estBlocageMutuel(e))
+        throw new ErreurApi("VEHICULE_INDISPONIBLE");
       throw e;
     }
   }

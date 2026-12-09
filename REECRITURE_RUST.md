@@ -69,6 +69,11 @@ En tout, environ 120 routes et 7 500 lignes de TypeScript. Les règles métier p
 - **Temps.** Ce n'est pas un petit chantier : compter plusieurs semaines de travail, partie par
   partie, avec une validation à chaque étape.
 
+- **Réservations simultanées** : deux insertions sur le même créneau peuvent provoquer un
+  blocage mutuel PostgreSQL (`40P01`) au lieu de la violation `23P01`. Comme NestJS, l'API Rust
+  doit réessayer l'insertion hors transaction et répondre `VEHICULE_INDISPONIBLE` sinon
+  (`erreurs::est_blocage_mutuel`).
+
 ## Ce que ça apporte
 
 - Moins de mémoire et un démarrage quasi instantané : utile pour les hébergeurs gratuits, qui

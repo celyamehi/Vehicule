@@ -123,6 +123,15 @@ impl std::fmt::Display for ErreurApi {
 }
 
 /// Erreurs PostgreSQL traduites en codes métier (comme `filtre-erreurs.ts`).
+/// Vrai si PostgreSQL a annulé la requête pour sortir d'un blocage mutuel (40P01). Deux
+/// insertions simultanées sur le même créneau peuvent s'attendre dans la contrainte
+/// `pas_de_chevauchement` : l'une passe, l'autre reçoit 40P01 au lieu de 23P01. Hors
+/// transaction, l'insertion d'une réservation doit alors être réessayée ; dans une transaction,
+/// le créneau est pris (`VEHICULE_INDISPONIBLE`).
+pub fn est_blocage_mutuel(e: &sqlx::Error) -> bool {
+    matches!(e, sqlx::Error::Database(d) if d.code().as_deref() == Some("40P01"))
+}
+
 impl From<sqlx::Error> for ErreurApi {
     fn from(e: sqlx::Error) -> Self {
         if let sqlx::Error::Database(db) = &e {
